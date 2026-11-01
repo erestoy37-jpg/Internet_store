@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Кошик — Тихий Сон{% endblock %}
+{% block content %}
+<nav class="crumbs"><a href="{% url 'index' %}">Головна</a><i>/</i>Кошик</nav>
+<h1 class="title">Кошик</h1>
+
+{% if cart %}
+<div class="tablewrap">
+<table class="carttable">
+  <thead><tr><th>Товар</th><th>Ціна</th><th>Кількість</th><th>Сума</th><th></th></tr></thead>
+  <tbody>
+  {% for item in cart %}
+    <tr>
+      <td><a href="{{ item.product.get_absolute_url }}">{{ item.product.name }}</a></td>
+      <td>{{ item.product.price|floatformat:0 }} ₴</td>
+      <td>
+        <form class="inline" method="post" action="{% url 'cart_update' item.product.id %}">{% csrf_token %}
+          <input class="qty" type="number" name="quantity" value="{{ item.quantity }}" min="0" max="99" aria-label="Кількість">
+          <button class="tab" type="submit">Оновити</button>
+        </form>
+      </td>
+      <td><b>{{ item.total|floatformat:0 }} ₴</b></td>
+      <td>
+        <form class="inline" method="post" action="{% url 'cart_remove' item.product.id %}">{% csrf_token %}
+          <button class="linkbtn" type="submit">Видалити</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<div class="cartfoot">
+  <a class="tab" href="{% url 'catalog' %}">Продовжити покупки</a>
+  <div class="total"><span>Разом:&nbsp;</span><span>{{ cart.total|floatformat:0 }} ₴</span></div>
+  <a class="buy big" href="{% url 'checkout' %}">Оформити замовлення</a>
+</div>
+{% else %}
+  <p class="empty">Кошик порожній. <a href="{% url 'catalog' %}"><b>Перейти до каталогу</b></a></p>
+{% endif %}
+{% endblock %}

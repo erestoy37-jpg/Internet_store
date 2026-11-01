@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Дякуємо за замовлення — Тихий Сон{% endblock %}
+{% block content %}
+<h1 class="title" style="margin-top:30px">Дякуємо! Замовлення №{{ order.pk }} прийнято</h1>
+<div class="page">
+  <p>Ми зв’яжемося з вами за номером {{ order.phone }}, щоб підтвердити замовлення.</p>
+  <p>Сума до сплати: <b>{{ order.total|floatformat:0 }} ₴</b></p>
+  <p><a class="buy big" href="{% url 'index' %}">На головну</a></p>
+</div>
+{% endblock %}

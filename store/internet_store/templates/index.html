@@ -1,30 +1,5 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="uk">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Тихий Сон — шаблон інтернет-магазину текстилю</title>
-<link rel="stylesheet" href="{% static 'css/style.css' %}">
-</head>
-<body>
-<div class="top"><div class="wrap"><span>Безкоштовна лінія: 0 (800) 000 000</span><span>Щодня 9:00–18:00 · Доставка по всій Україні</span></div></div>
-
-<header class="main"><div class="wrap">
-  <div class="hrow">
-    <a class="logo" href="#">Тихий Сон</a>
-    <form class="search" role="search" onsubmit="return false"><input type="search" placeholder="Пошук ковдр, подушок, білизни…" aria-label="Пошук"><button type="button">Знайти</button></form>
-    <div class="icons">
-      <button class="ib" aria-label="Список бажань">Обране <span class="cnt" id="favN">0</span></button>
-      <button class="ib" id="cartBtn" aria-label="Відкрити кошик">Кошик <span class="cnt" id="cartN">0</span></button>
-    </div>
-  </div>
-  <nav class="cats" aria-label="Категорії"><ul>
-    <li><a class="hot" href="#">Розпродаж</a></li><li><a href="#">Спальня</a></li><li><a href="#">Ванна кімната</a></li><li><a href="#">Домашній одяг</a></li><li><a href="#">Дитячий текстиль</a></li><li><a href="#">Кухонний текстиль</a></li><li><a href="#">Преміум-серія</a></li><li><a href="#">Перини</a></li><li><a href="#">Для готелів</a></li><li><a href="#">Аромадифузори</a></li>
-  </ul></nav>
-</div></header>
-
-<main class="wrap">
+{% extends "base.html" %}
+{% block content %}
   <section class="hero">
     <div class="slide">
       <h1>Текстиль для спокійного сну</h1>
@@ -32,8 +7,8 @@
       <a class="btn" href="#hits">Обрати товар</a>
     </div>
     <div class="side">
-      <a class="mini sale" href="#"><b>Розпродаж −80%</b><span>Ковдри та подушки, що закінчуються</span></a>
-      <a class="mini" href="#"><b>Подарункові сертифікати</b><span>Від 500 ₴, дійсні рік</span></a>
+      <a class="mini sale" href="{% url 'catalog' %}?sale=1"><b>Розпродаж −80%</b><span>Ковдри та подушки, що закінчуються</span></a>
+      <a class="mini" href="{% url 'info' 'about' %}"><b>Подарункові сертифікати</b><span>Від 500 ₴, дійсні рік</span></a>
     </div>
   </section>
 
@@ -46,25 +21,28 @@
 
   <h2>Категорії</h2>
   <section class="catgrid" aria-label="Каталог">
-    <a class="cat" href="#" style="--c1:#26366b;--c2:#5d6fc0">Ковдри</a>
-    <a class="cat" href="#" style="--c1:#4b5fa8;--c2:#8ea2f0">Подушки</a>
-    <a class="cat" href="#" style="--c1:#2f6f73;--c2:#6fb8b0">Постільна білизна</a>
-    <a class="cat" href="#" style="--c1:#7a4f8f;--c2:#b98bd0">Наматрацники</a>
-    <a class="cat" href="#" style="--c1:#9a4a5e;--c2:#d98a9d">Пледи та покривала</a>
-    <a class="cat" href="#" style="--c1:#3a6a4a;--c2:#86b894">Рушники</a>
+    {% for c in categories %}
+      <a class="cat hue{{ c.hue }}" href="{{ c.get_absolute_url }}">{{ c.name }}</a>
+    {% empty %}
+      <p>Категорій ще немає. Додайте їх в адмінці: /admin/</p>
+    {% endfor %}
   </section>
 
   <h2 id="hits">Хіти продажу</h2>
-  <div class="tabs" role="tablist">
-    <button class="tab" role="tab" aria-selected="true" data-t="pillow">Подушки</button>
-    <button class="tab" role="tab" aria-selected="false" data-t="blanket">Ковдри</button>
-    <button class="tab" role="tab" aria-selected="false" data-t="set">Комплекти білизни</button>
+  <div class="tabs">
+    <a class="tab" href="{% url 'index' %}#hits" aria-selected="{% if not active_cat %}true{% else %}false{% endif %}">Усі</a>
+    {% for c in categories %}
+      <a class="tab" href="?cat={{ c.slug }}#hits" aria-selected="{% if active_cat == c.slug %}true{% else %}false{% endif %}">{{ c.name }}</a>
+    {% endfor %}
   </div>
-  <section class="grid" id="grid" aria-live="polite"></section>
+  <section class="grid">
+    {% for p in hits %}{% include "_card.html" %}
+    {% empty %}<p class="empty" style="grid-column:1/-1">Хітів поки немає. У товарі в адмінці поставте позначку «Хіт продажу».</p>{% endfor %}
+  </section>
 
   <section class="banner">
-    <div><h2>Отримайте −10% на перше замовлення</h2><span>Підпишіться на розсилку — промокод прийде на пошту</span></div>
-    <a class="btn" href="#">Підписатися</a>
+    <div><h2>Отримайте −10% на перше замовлення</h2><span>Зареєструйтесь — промокод прийде на пошту</span></div>
+    <a class="btn" href="{% url 'register' %}">Зареєструватися</a>
   </section>
 
   <section class="seo">
@@ -72,26 +50,4 @@
     <p>Тут розміщується SEO-текст про магазин: як обрати ковдру за розміром і наповнювачем, чим відрізняються пухові, вовняні та антиалергенні моделі, на що звертати увагу під час вибору подушки.</p>
     <p>Замініть цей блок власним текстом: розкажіть про виробництво, гарантію, умови доставки та оплати. Додайте зрозумілі підзаголовки й корисні поради для покупців.</p>
   </section>
-</main>
-
-<footer><div class="wrap">
-  <div class="fgrid">
-    <div><div class="logo">Тихий Сон</div><p>Текстиль для дому від виробника. Київ, вул. Прикладна, 1.</p></div>
-    <div><h4>Покупцям</h4><a href="#">Доставка та оплата</a><a href="#">Повернення та обмін</a><a href="#">Акції та знижки</a></div>
-    <div><h4>Компанія</h4><a href="#">Про нас</a><a href="#">Блог</a><a href="#">Контакти</a></div>
-    <div><h4>Зв’язок</h4><a href="tel:+380800000000">0 (800) 000 000</a><a href="#">Instagram</a><a href="#">Telegram</a></div>
-  </div>
-  <small>© 2026 Тихий Сон. Шаблон для навчання й прототипів. <a href="#">Договір публічної оферти</a></small>
-</div></footer>
-
-<div class="scrim" id="scrim"></div>
-<aside class="drawer" id="drawer" aria-label="Кошик">
-  <h2>Кошик</h2>
-  <ul id="items"></ul>
-  <div class="total"><span>Разом</span><span id="sum">0 ₴</span></div>
-  <button class="buy" id="checkout">Оформити замовлення</button>
-  <button class="tab" id="closeCart" style="margin-top:8px">Продовжити покупки</button>
-</aside>
-<script src="{% static 'js/script.js' %}"></script>
-</body>
-</html>
+{% endblock %}

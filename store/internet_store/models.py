@@ -1,3 +1,102 @@
+from django.conf import settings
 from django.db import models
+from django.urls import reverse
+
+
+class Category(models.Model):
+    name = models.CharField("Назва", max_length=100)
+    slug = models.SlugField("Slug (для адреси)", unique=True)
+    color1 = models.CharField("Колір 1", max_length=7, default="#26366b")
+    color2 = models.CharField("Колір 2", max_length=7, default="#5d6fc0")
+    order = models.PositiveSmallIntegerField("Порядок", default=0)
+
+    class Meta:
+        ordering = ["order", "name"]
+        verbose_name = "Категорія"
+        verbose_name_plural = "Категорії"
+
+    def __str__(self):
+        return self.name
+
+    def get_absolute_url(self):
+        return reverse("catalog_category", args=[self.slug])
+    @property
+    def hue(self):
+        return self.pk % 6
+
+
+class Product(models.Model):
+    category = models.ForeignKey(Category, on_delete=models.PROTECT,
+                                 related_name="products", verbose_name="Категорія")
+    name = models.CharField("Назва", max_length=200)
+    slug = models.SlugField("Slug (для адреси)", unique=True)
+    description = models.TextField("Опис", blank=True)
+    material = models.CharField("Тканина", max_length=100, blank=True)
+    price = models.DecimalField("Ціна", max_digits=10, decimal_places=2)
+    old_price = models.DecimalField("Стара ціна", max_digits=10, decimal_places=2,
+                                    null=True, blank=True)
+    image = models.ImageField("Фото", upload_to="products/", blank=True, null=True)
+    is_hit = models.BooleanField("Хіт продажу", default=False)
+    is_active = models.BooleanField("Показувати на сайті", default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Товар"
+        verbose_name_plural = "Товари"
+
+    def __str__(self):
+        return self.name
+
+    def get_absolute_url(self):
+        return reverse("product_detail", args=[self.slug])
+
+    @property
+    def discount(self):
+        if self.old_price and self.old_price > self.price:
+            return int(round((1 - self.price / self.old_price) * 100))
+        return 0
+
+
+class Order(models.Model):
+    STATUSES = [
+        ("new", "Нове"),
+        ("processing", "В обробці"),
+        ("shipped", "Відправлено"),
+        ("done", "Виконано"),
+        ("canceled", "Скасовано"),
+    ]
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                             on_delete=models.SET_NULL, verbose_name="Користувач")
+    full_name = models.CharField("ПІБ", max_length=150)
+    phone = models.CharField("Телефон", max_length=20)
+    email = models.EmailField("Email", blank=True)
+    city = models.CharField("Місто", max_length=100)
+    address = models.CharField("Відділення / адреса", max_length=255)
+    comment = models.TextField("Коментар", blank=True)
+    status = models.CharField("Статус", max_length=20, choices=STATUSES, default="new")
+    created_at = models.DateTimeField("Створено", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Замовлення"
+        verbose_name_plural = "Замовлення"
+
+    def __str__(self):
+        return f"Замовлення №{self.pk}"
+
+    @property
+    def total(self):
+        return sum(i.price * i.quantity for i in self.items.all())
+
+
+class OrderItem(models.Model):
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items")
+    product = models.ForeignKey(Product, on_delete=models.PROTECT, verbose_name="Товар")
+    price = models.DecimalField("Ціна", max_digits=10, decimal_places=2)
+    quantity = models.PositiveIntegerField("Кількість", default=1)
+
+    def __str__(self):
+        return f"{self.product} × {self.quantity}"
 
 # Create your models here.

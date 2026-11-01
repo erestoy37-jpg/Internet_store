@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} — Тихий Сон{% endblock %}
+{% block content %}
+<nav class="crumbs">
+  <a href="{% url 'index' %}">Головна</a><i>/</i>
+  <a href="{{ product.category.get_absolute_url }}">{{ product.category.name }}</a><i>/</i>
+  {{ product.name }}
+</nav>
+
+<section class="pdp hue{{ product.category.hue }}">
+  {% if product.image %}
+    <img class="ph" src="{{ product.image.url }}" alt="{{ product.name }}">
+  {% else %}
+    <div class="ph" role="img" aria-label="Місце для фото товару"></div>
+  {% endif %}
+
+  <div>
+    <h1 class="title">{{ product.name }}</h1>
+    {% if product.material %}
+      <p class="meta">Тканина: {{ product.material }}</p>
+    {% endif %}
+
+    <div class="price">
+      <b>{{ product.price|floatformat:0 }} ₴</b>
+      {% if product.old_price %}
+        <s>{{ product.old_price|floatformat:0 }} ₴</s>
+      {% endif %}
+      {% if product.discount %}
+        <span class="badge inline">−{{ product.discount }}%</span>
+      {% endif %}
+    </div>
+
+    {% if product.description %}
+      <p>{{ product.description|linebreaksbr }}</p>
+    {% endif %}
+
+    <form class="buyrow" method="post" action="{% url 'cart_add' product.id %}">
+      {% csrf_token %}
+      <input class="qty" type="number" name="quantity" value="1" min="1" max="99" aria-label="Кількість">
+      <button class="buy big" type="submit">Додати в кошик</button>
+    </form>
+  </div>
+</section>
+
+{% if related %}
+  <h2>Схожі товари</h2>
+  <section class="grid">
+    {% for p in related %}
+      {% include "_card.html" %}
+    {% endfor %}
+  </section>
+{% endif %}
+{% endblock %}

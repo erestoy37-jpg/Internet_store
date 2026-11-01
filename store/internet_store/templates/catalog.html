@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — Тихий Сон{% endblock %}
+{% block content %}
+<nav class="crumbs"><a href="{% url 'index' %}">Головна</a><i>/</i>
+  {% if category %}<a href="{% url 'catalog' %}">Каталог</a><i>/</i>{{ category.name }}{% else %}{{ title }}{% endif %}
+</nav>
+<h1 class="title">{{ title }}</h1>
+
+<form class="toolbar" method="get">
+  {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+  {% if sale %}<input type="hidden" name="sale" value="1">{% endif %}
+  <label>Сортувати:
+    <select name="sort">
+      <option value="new" {% if sort == 'new' %}selected{% endif %}>Новинки</option>
+      <option value="price" {% if sort == 'price' %}selected{% endif %}>Від дешевих до дорогих</option>
+      <option value="-price" {% if sort == '-price' %}selected{% endif %}>Від дорогих до дешевих</option>
+    </select>
+  </label>
+  <button class="tab" type="submit">Застосувати</button>
+  <span>Знайдено: {{ products|length }}</span>
+</form>
+
+<section class="grid">
+  {% for p in products %}{% include "_card.html" %}
+  {% empty %}<p class="empty" style="grid-column:1/-1">Нічого не знайдено. Спробуйте змінити запит.</p>{% endfor %}
+</section>
+{% endblock %}

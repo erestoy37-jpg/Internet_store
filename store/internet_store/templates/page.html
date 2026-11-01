@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — Тихий Сон{% endblock %}
+{% block content %}
+<nav class="crumbs"><a href="{% url 'index' %}">Головна</a><i>/</i>{{ title }}</nav>
+<h1 class="title">{{ title }}</h1>
+<section class="page">
+  {% for p in paragraphs %}<p>{{ p }}</p>{% endfor %}
+</section>
+{% endblock %}

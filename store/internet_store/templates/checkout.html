@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Оформлення замовлення — Тихий Сон{% endblock %}
+{% block content %}
+<nav class="crumbs"><a href="{% url 'index' %}">Головна</a><i>/</i><a href="{% url 'cart' %}">Кошик</a><i>/</i>Оформлення</nav>
+<h1 class="title">Оформлення замовлення</h1>
+
+<div class="checkout">
+  <form class="formbox" method="post">{% csrf_token %}
+    {{ form.as_p }}
+    <button class="buy big" type="submit">Підтвердити замовлення</button>
+  </form>
+  <aside class="summary">
+    <h2>Ваше замовлення</h2>
+    <ul>
+      {% for item in cart %}
+        <li><span>{{ item.product.name }} × {{ item.quantity }}</span><span>{{ item.total|floatformat:0 }} ₴</span></li>
+      {% endfor %}
+    </ul>
+    <div class="total"><span>Разом</span><span>{{ cart.total|floatformat:0 }} ₴</span></div>
+  </aside>
+</div>
+{% endblock %}

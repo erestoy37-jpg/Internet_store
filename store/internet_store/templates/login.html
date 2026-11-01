@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Вхід — Тихий Сон{% endblock %}
+{% block content %}
+<h1 class="title" style="margin-top:30px;text-align:center">Вхід</h1>
+<form class="formbox" method="post">{% csrf_token %}
+  {{ form.as_p }}
+  <button class="buy big" type="submit">Увійти</button>
+  <p class="alt">Немає акаунта? <a href="{% url 'register' %}">Зареєструватися</a></p>
+</form>
+{% endblock %}

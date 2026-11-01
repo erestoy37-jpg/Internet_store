@@ -1,0 +1,58 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block title %}Тихий Сон — інтернет-магазин текстилю{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'css/style.css' %}">
+<link rel="stylesheet" href="{% static 'css/pages.css' %}">
+</head>
+<body>
+<div class="top"><div class="wrap"><span>Безкоштовна лінія: 0 (800) 000 000</span><span>Щодня 9:00–18:00 · Доставка по всій Україні</span></div></div>
+
+<header class="main"><div class="wrap">
+  <div class="hrow">
+    <a class="logo" href="{% url 'index' %}">Тихий Сон</a>
+    <form class="search" role="search" action="{% url 'catalog' %}" method="get">
+      <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Пошук ковдр, подушок, білизни…" aria-label="Пошук">
+      <button type="submit">Знайти</button>
+    </form>
+    <div class="icons">
+      {% if user.is_authenticated %}
+        <form class="inline" method="post" action="{% url 'logout' %}">{% csrf_token %}
+          <button class="ib" type="submit">Вийти ({{ user.username }})</button>
+        </form>
+      {% else %}
+        <a class="ib" href="{% url 'login' %}">Увійти</a>
+      {% endif %}
+      <a class="ib" href="{% url 'cart' %}" aria-label="Кошик">Кошик <span class="cnt">{{ cart_count }}</span></a>
+    </div>
+  </div>
+  <nav class="cats" aria-label="Категорії"><ul>
+    <li><a class="hot" href="{% url 'catalog' %}?sale=1">Розпродаж</a></li>
+    {% for c in nav_categories %}<li><a href="{{ c.get_absolute_url }}">{{ c.name }}</a></li>{% endfor %}
+  </ul></nav>
+</div></header>
+
+<main class="wrap">
+{% block content %}{% endblock %}
+</main>
+
+<footer><div class="wrap">
+  <div class="fgrid">
+    <div><div class="logo">Тихий Сон</div><p>Текстиль для дому від виробника. Київ, вул. Прикладна, 1.</p></div>
+    <div><h4>Покупцям</h4>
+      <a href="{% url 'info' 'delivery' %}">Доставка та оплата</a>
+      <a href="{% url 'info' 'returns' %}">Повернення та обмін</a>
+      <a href="{% url 'catalog' %}?sale=1">Акції та знижки</a></div>
+    <div><h4>Компанія</h4>
+      <a href="{% url 'info' 'about' %}">Про нас</a>
+      <a href="{% url 'catalog' %}">Каталог</a>
+      <a href="{% url 'info' 'contacts' %}">Контакти</a></div>
+    <div><h4>Зв’язок</h4><a href="tel:+380800000000">0 (800) 000 000</a><a href="#">Instagram</a><a href="#">Telegram</a></div>
+  </div>
+  <small>© 2026 Тихий Сон. Шаблон для навчання й прототипів. <a href="#">Договір публічної оферти</a></small>
+</div></footer>
+</body>
+</html>

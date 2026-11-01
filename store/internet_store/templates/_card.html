@@ -1,0 +1,13 @@
+<article class="card hue{{ p.category.hue }}"></article>
+  {% if p.discount %}<span class="badge">−{{ p.discount }}%</span>{% endif %}
+  <a href="{{ p.get_absolute_url }}">
+    {% if p.image %}<img class="ph" src="{{ p.image.url }}" alt="{{ p.name }}">
+    {% else %}<div class="ph" role="img" aria-label="Місце для фото товару"></div>{% endif %}
+  </a>
+  <h3><a href="{{ p.get_absolute_url }}">{{ p.name }}</a></h3>
+  {% if p.material %}<div class="meta">Тканина: {{ p.material }}</div>{% endif %}
+  <div class="price"><b>{{ p.price|floatformat:0 }} ₴</b>{% if p.old_price %}<s>{{ p.old_price|floatformat:0 }} ₴</s>{% endif %}</div>
+  <form method="post" action="{% url 'cart_add' p.id %}">{% csrf_token %}
+    <button class="buy" type="submit" style="width:100%">Купити</button>
+  </form>
+</article>
