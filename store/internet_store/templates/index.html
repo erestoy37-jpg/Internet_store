@@ -19,14 +19,6 @@
     <div class="perk"><b>Консультація</b><span>Допоможемо обрати наповнювач</span></div>
   </section>
 
-  <h2>Категорії</h2>
-  <section class="catgrid" aria-label="Каталог">
-    {% for c in categories %}
-      <a class="cat hue{{ c.hue }}" href="{{ c.get_absolute_url }}">{{ c.name }}</a>
-    {% empty %}
-      <p>Категорій ще немає. Додайте їх в адмінці: /admin/</p>
-    {% endfor %}
-  </section>
 
   <h2 id="hits">Хіти продажу</h2>
   <div class="tabs">

@@ -1,4 +1,4 @@
-<article class="card hue{{ p.category.hue }}"></article>
+<article class="card hue{{ p.category.hue }}">
   {% if p.discount %}<span class="badge">−{{ p.discount }}%</span>{% endif %}
   <a href="{{ p.get_absolute_url }}">
     {% if p.image %}<img class="ph" src="{{ p.image.url }}" alt="{{ p.name }}">

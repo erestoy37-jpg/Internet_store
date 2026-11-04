@@ -1,3 +1,8 @@
+from urllib.parse import urlsplit
+
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
+
 from django.contrib.auth import login
 from django.db.models import Q
 from django.http import Http404
@@ -36,6 +41,13 @@ def _int(value, default=1):
     except (TypeError, ValueError):
         return default
 
+def _back_to_page(request):
+    """Повертає на сторінку, з якої прийшов користувач, і відкриває панель кошика."""
+    ref = request.META.get("HTTP_REFERER", "")
+    if ref and url_has_allowed_host_and_scheme(ref, allowed_hosts={request.get_host()}):
+        if urlsplit(ref).path != reverse("cart"):
+            return redirect(ref.split("#")[0] + "#cart")
+    return redirect("cart")
 
 def index(request):
     active_cat = request.GET.get("cat", "")
@@ -79,8 +91,9 @@ def catalog(request, slug=None):
 
 
 def product_detail(request, slug):
-    product = get_object_or_404(Product.objects.select_related("category"),
-                                slug=slug, is_active=True)
+    product = get_object_or_404(
+    Product.objects.select_related("category").prefetch_related("images"),
+        slug=slug, is_active=True)
     related = (Product.objects.filter(category=product.category, is_active=True)
                .exclude(pk=product.pk).select_related("category")[:4])
     return render(request, "product_detail.html", {"product": product, "related": related})
@@ -94,21 +107,21 @@ def cart_detail(request):
 def cart_add(request, product_id):
     product = get_object_or_404(Product, id=product_id, is_active=True)
     Cart(request).add(product, max(_int(request.POST.get("quantity")), 1))
-    return redirect("cart")
+    return _back_to_page(request)
 
 
 @require_POST
 def cart_update(request, product_id):
     product = get_object_or_404(Product, id=product_id)
     Cart(request).set(product, _int(request.POST.get("quantity")))
-    return redirect("cart")
+    return _back_to_page(request)
 
 
 @require_POST
 def cart_remove(request, product_id):
     product = get_object_or_404(Product, id=product_id)
     Cart(request).remove(product)
-    return redirect("cart")
+    return _back_to_page(request)
 
 
 def checkout(request):

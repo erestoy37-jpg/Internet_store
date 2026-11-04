@@ -8,18 +8,30 @@
 </nav>
 
 <section class="pdp hue{{ product.category.hue }}">
-  {% if product.image %}
-    <img class="ph" src="{{ product.image.url }}" alt="{{ product.name }}">
-  {% else %}
-    <div class="ph" role="img" aria-label="Місце для фото товару"></div>
-  {% endif %}
-
-  <div>
+  <div class="pdp-main">
     <h1 class="title">{{ product.name }}</h1>
-    {% if product.material %}
-      <p class="meta">Тканина: {{ product.material }}</p>
+    {% with gallery=product.gallery %}
+    {% if gallery %}
+      <div class="gallery" data-gallery>
+        {% for url in gallery %}
+          <img class="g-slide{% if forloop.first %} active{% endif %}" src="{{ url }}" alt="{{ product.name }}">
+        {% endfor %}
+        {% if gallery|length > 1 %}
+          <button type="button" class="g-arrow prev" aria-label="Попереднє фото">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <button type="button" class="g-arrow next" aria-label="Наступне фото">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+          </button>
+          <div class="g-dots">
+            {% for url in gallery %}<button type="button" class="g-dot{% if forloop.first %} active{% endif %}" aria-label="Фото {{ forloop.counter }}"></button>{% endfor %}
+          </div>
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="ph" role="img" aria-label="Місце для фото товару"></div>
     {% endif %}
-
+    {% endwith %}
     <div class="price">
       <b>{{ product.price|floatformat:0 }} ₴</b>
       {% if product.old_price %}
@@ -29,17 +41,26 @@
         <span class="badge inline">−{{ product.discount }}%</span>
       {% endif %}
     </div>
-
-    {% if product.description %}
-      <p>{{ product.description|linebreaksbr }}</p>
-    {% endif %}
-
     <form class="buyrow" method="post" action="{% url 'cart_add' product.id %}">
       {% csrf_token %}
       <input class="qty" type="number" name="quantity" value="1" min="1" max="99" aria-label="Кількість">
       <button class="buy big" type="submit">Додати в кошик</button>
     </form>
   </div>
+
+  <aside class="specs">
+    <h2>Характеристики</h2>
+    {% if product.material %}
+      <dl>
+        <dt>Тканина</dt>
+        <dd>{{ product.material }}</dd>
+      </dl>
+    {% endif %}
+    {% if product.description %}
+      <h3>Опис</h3>
+      <p>{{ product.description|linebreaksbr }}</p>
+    {% endif %}
+  </aside>
 </section>
 
 {% if related %}
@@ -50,4 +71,32 @@
     {% endfor %}
   </section>
 {% endif %}
+<script>
+  document.querySelectorAll('[data-gallery]').forEach(function (g) {
+    var slides = g.querySelectorAll('.g-slide');
+    var dots = g.querySelectorAll('.g-dot');
+    if (slides.length < 2) return;
+    var i = 0;
+
+    function show(n) {
+      i = (n + slides.length) % slides.length;
+      slides.forEach(function (s, k) { s.classList.toggle('active', k === i); });
+      dots.forEach(function (d, k) { d.classList.toggle('active', k === i); });
+    }
+
+    g.querySelector('.prev').addEventListener('click', function () { show(i - 1); });
+    g.querySelector('.next').addEventListener('click', function () { show(i + 1); });
+    dots.forEach(function (d, k) { d.addEventListener('click', function () { show(k); }); });
+
+    // свайп на телефоні
+    var x0 = null;
+    g.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, {passive: true});
+    g.addEventListener('touchend', function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0;
+      if (Math.abs(dx) > 40) show(dx < 0 ? i + 1 : i - 1);
+      x0 = null;
+    });
+  });
+</script>
 {% endblock %}

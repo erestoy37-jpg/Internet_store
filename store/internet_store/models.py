@@ -57,6 +57,27 @@ class Product(models.Model):
             return int(round((1 - self.price / self.old_price) * 100))
         return 0
 
+    @property
+    def gallery(self):
+        urls = []
+        if self.image:
+            urls.append(self.image.url)
+        urls += [i.image.url for i in self.images.all()]
+        return urls
+
+class ProductImage(models.Model):
+    product = models.ForeignKey(Product, on_delete=models.CASCADE,
+                                related_name="images", verbose_name="Товар")
+    image = models.ImageField("Фото", upload_to="products/")
+    order = models.PositiveSmallIntegerField("Порядок", default=0)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "Додаткове фото"
+        verbose_name_plural = "Додаткові фото"
+
+    def __str__(self):
+        return f"Фото для {self.product}"
 
 class Order(models.Model):
     STATUSES = [

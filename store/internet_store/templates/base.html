@@ -26,7 +26,7 @@
       {% else %}
         <a class="ib" href="{% url 'login' %}">Увійти</a>
       {% endif %}
-      <a class="ib" href="{% url 'cart' %}" aria-label="Кошик">Кошик <span class="cnt">{{ cart_count }}</span></a>
+      <a class="ib" href="{% url 'cart' %}" data-cart-open aria-label="Кошик">Кошик <span class="cnt">{{ cart_count }}</span></a>
     </div>
   </div>
   <nav class="cats" aria-label="Категорії"><ul>
@@ -54,5 +54,77 @@
   </div>
   <small>© 2026 Тихий Сон. Шаблон для навчання й прототипів. <a href="#">Договір публічної оферти</a></small>
 </div></footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="cart-drawer" aria-label="Кошик" aria-hidden="true">
+  <div class="d-head">
+    <h2>Кошик</h2>
+    <button type="button" class="d-close" aria-label="Закрити">×</button>
+  </div>
+
+  {% if cart_items %}
+    <ul>
+      {% for item in cart_items %}
+        <li>
+          <div class="d-info">
+            <a href="{{ item.product.get_absolute_url }}">{{ item.product.name }}</a>
+            <span class="meta">{{ item.product.price|floatformat:0 }} ₴ за шт.</span>
+            <form class="d-qty" method="post" action="{% url 'cart_update' item.product.id %}">{% csrf_token %}
+              <input class="qty" type="number" name="quantity" value="{{ item.quantity }}" min="0" max="99" aria-label="Кількість">
+              <button type="submit">Оновити</button>
+            </form>
+          </div>
+          <div class="d-side">
+            <b>{{ item.total|floatformat:0 }} ₴</b>
+            <form method="post" action="{% url 'cart_remove' item.product.id %}">{% csrf_token %}
+              <button type="submit">Видалити</button>
+            </form>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+    <div class="d-foot">
+      <div class="total"><span>Разом</span><span>{{ cart_total|floatformat:0 }} ₴</span></div>
+      <a class="buy big" href="{% url 'checkout' %}">Оформити замовлення</a>
+    </div>
+  {% else %}
+    <p class="d-empty">Кошик порожній.</p>
+  {% endif %}
+</aside>
+
+<script>
+  (function () {
+    if (location.pathname === '/cart/') return;   // на сторінці кошика панель не потрібна
+    var drawer = document.getElementById('cart-drawer');
+    var scrim = document.getElementById('scrim');
+
+    function openCart() {
+      drawer.classList.add('open');
+      scrim.classList.add('open');
+      drawer.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('no-scroll');
+    }
+    function closeCart() {
+      drawer.classList.remove('open');
+      scrim.classList.remove('open');
+      drawer.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('no-scroll');
+    }
+
+    document.querySelectorAll('[data-cart-open]').forEach(function (a) {
+      a.addEventListener('click', function (e) { e.preventDefault(); openCart(); });
+    });
+    scrim.addEventListener('click', closeCart);
+    drawer.querySelector('.d-close').addEventListener('click', closeCart);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeCart(); });
+
+    // після «Купити» / «Оновити» / «Видалити» адреса містить #cart — відкриваємо панель
+    if (location.hash === '#cart') {
+      openCart();
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  })();
+</script>
+
 </body>
 </html>
