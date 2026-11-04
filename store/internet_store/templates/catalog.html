@@ -10,13 +10,12 @@
   {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
   {% if sale %}<input type="hidden" name="sale" value="1">{% endif %}
   <label>Сортувати:
-    <select name="sort">
+    <select name="sort" onchange="this.form.submit()">
       <option value="new" {% if sort == 'new' %}selected{% endif %}>Новинки</option>
       <option value="price" {% if sort == 'price' %}selected{% endif %}>Від дешевих до дорогих</option>
       <option value="-price" {% if sort == '-price' %}selected{% endif %}>Від дорогих до дешевих</option>
     </select>
   </label>
-  <button class="tab" type="submit">Застосувати</button>
   <span>Знайдено: {{ products|length }}</span>
 </form>
 
