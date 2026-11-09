@@ -94,3 +94,16 @@ body.no-scroll{overflow:hidden}
 .d-foot{border-top:1px solid var(--line);padding-top:6px}
 .d-foot .buy{display:block;width:100%}
 @media (prefers-reduced-motion:reduce){.drawer,.drawer.open{transition:none}}
+.hrow{gap:24px}
+.hrow nav.cats{border-top:0;overflow:visible;flex:0 0 auto}
+.hrow nav.cats ul{padding:0}
+.hrow .search{flex:0 1 280px;min-width:160px}
+.hrow .icons{margin-left:auto}
+
+@media (max-width:1100px){
+  .hrow{flex-wrap:wrap;gap:12px 16px}
+  .hrow .logo{order:1}
+  .hrow .icons{order:2}
+  .hrow .search{order:3;flex:1 1 100%}
+  .hrow nav.cats{order:4;flex:1 1 100%;overflow-x:auto;border-top:1px solid var(--line)}
+}

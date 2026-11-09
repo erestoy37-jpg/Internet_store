@@ -14,10 +14,16 @@
 <header class="main"><div class="wrap">
   <div class="hrow">
     <a class="logo" href="{% url 'index' %}">Тихий Сон</a>
+
+    <nav class="cats" aria-label="Категорії"><ul>
+      <li><a class="hot" href="{% url 'catalog' %}?sale=1">Розпродаж</a></li>
+      {% for c in nav_categories %}<li><a href="{{ c.get_absolute_url }}">{{ c.name }}</a></li>{% endfor %}
+    </ul></nav>
+
     <form class="search" role="search" action="{% url 'catalog' %}" method="get">
       <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Пошук ковдр, подушок, білизни…" aria-label="Пошук">
-      <button type="submit">Знайти</button>
     </form>
+
     <div class="icons">
       {% if user.is_authenticated %}
         <form class="inline" method="post" action="{% url 'logout' %}">{% csrf_token %}
@@ -29,10 +35,6 @@
       <a class="ib" href="{% url 'cart' %}" data-cart-open aria-label="Кошик">Кошик <span class="cnt">{{ cart_count }}</span></a>
     </div>
   </div>
-  <nav class="cats" aria-label="Категорії"><ul>
-    <li><a class="hot" href="{% url 'catalog' %}?sale=1">Розпродаж</a></li>
-    {% for c in nav_categories %}<li><a href="{{ c.get_absolute_url }}">{{ c.name }}</a></li>{% endfor %}
-  </ul></nav>
 </div></header>
 
 <main class="wrap">
@@ -125,6 +127,5 @@
     }
   })();
 </script>
-
 </body>
 </html>
