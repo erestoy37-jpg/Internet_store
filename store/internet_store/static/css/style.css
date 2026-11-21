@@ -73,3 +73,27 @@ footer{background:var(--surface);border-top:1px solid var(--line);padding:36px 0
 @media (max-width:980px){.hero{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}.grid{grid-template-columns:repeat(2,1fr)}.catgrid{grid-template-columns:repeat(3,1fr)}.perks{grid-template-columns:repeat(2,1fr)}.fgrid{grid-template-columns:1fr 1fr}.seo{columns:1}}
 @media (max-width:620px){.hrow{flex-wrap:wrap}.search{order:3;flex-basis:100%}.slide{padding:24px;min-height:280px}.top .wrap span:last-child{display:none}}
 @media (prefers-reduced-motion:reduce){.drawer{transition:none}}
+/* --- Перемикач теми --- */
+.theme-toggle{display:inline-grid;place-items:center;padding:10px 8px}
+.theme-toggle .i-sun{display:none}
+
+/* Темна тема: показуємо сонце (натиснути → стане світло) */
+:root[data-theme="dark"] .theme-toggle .i-moon{display:none}
+:root[data-theme="dark"] .theme-toggle .i-sun{display:block}
+
+/* Якщо вибору ще немає, а система темна — теж сонце */
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme]) .theme-toggle .i-moon{display:none}
+  :root:not([data-theme]) .theme-toggle .i-sun{display:block}
+}
+
+/* Плавний перехід кольорів */
+body,header.main,.card,.surface,.formbox,.summary,.specs,.page,.seo,.perk,footer,.drawer,.search{
+  transition:background-color .25s,color .25s,border-color .25s;
+}
+@media (prefers-reduced-motion:reduce){
+  body,header.main,.card,.formbox,.summary,.specs,.page,.seo,.perk,footer,.drawer,.search{transition:none}
+}
+:root{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark}}

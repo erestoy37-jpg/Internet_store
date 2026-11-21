@@ -1,7 +1,20 @@
 from django.conf import settings
 from django.db import models
 from django.urls import reverse
+from .utils import to_webp
 
+class WebPImageMixin:
+    """Конвертує нові завантажені зображення у webp перед збереженням."""
+    webp_fields = ("image",)
+
+    def save(self, *args, **kwargs):
+        for name in self.webp_fields:
+            f = getattr(self, name)
+            # _committed == False → файл щойно завантажили і ще не зберегли
+            if f and not f._committed and not f.name.lower().endswith(".webp"):
+                new_name, content = to_webp(f)
+                f.save(new_name, content, save=False)
+        super().save(*args, **kwargs)
 
 class Category(models.Model):
     name = models.CharField("Назва", max_length=100)
@@ -25,7 +38,7 @@ class Category(models.Model):
         return self.pk % 6
 
 
-class Product(models.Model):
+class Product(WebPImageMixin, models.Model):
     category = models.ForeignKey(Category, on_delete=models.PROTECT,
                                  related_name="products", verbose_name="Категорія")
     name = models.CharField("Назва", max_length=200)
@@ -65,7 +78,7 @@ class Product(models.Model):
         urls += [i.image.url for i in self.images.all()]
         return urls
 
-class ProductImage(models.Model):
+class ProductImage(WebPImageMixin, models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE,
                                 related_name="images", verbose_name="Товар")
     image = models.ImageField("Фото", upload_to="products/")
