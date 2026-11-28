@@ -4,16 +4,17 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from django.contrib.auth import login
-from django.db.models import Q
+from django.db import transaction
+from django.db.models import Exists, F, Min, OuterRef, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from .cart import Cart
 from .forms import OrderForm, RegisterForm
-from .models import Category, Order, OrderItem, Product
+from .models import Category, Order, OrderItem, Product, ProductVariant
 
-SORTS = {"new": "-created_at", "price": "price", "-price": "-price"}
+SORTS = {"new": "-created_at", "price": "sort_price", "-price": "-sort_price"}
 
 PAGES = {
     "delivery": ("Доставка та оплата", [
@@ -51,7 +52,8 @@ def _back_to_page(request):
 
 def index(request):
     active_cat = request.GET.get("cat", "")
-    hits = Product.objects.filter(is_active=True, is_hit=True).select_related("category")
+    hits = (Product.objects.filter(is_active=True, is_hit=True)
+            .select_related("category").prefetch_related("variants"))
     if active_cat:
         hits = hits.filter(category__slug=active_cat)
     return render(request, "index.html", {
@@ -62,7 +64,12 @@ def index(request):
 
 
 def catalog(request, slug=None):
-    products = Product.objects.filter(is_active=True).select_related("category")
+    products = (Product.objects.filter(is_active=True)
+                .select_related("category").prefetch_related("variants")
+                # sort_price - найменша ціна серед активних розмірів (для сортування);
+                # товари без активних розмірів у каталозі не показуємо
+                .annotate(sort_price=Min("variants__price", filter=Q(variants__is_active=True)))
+                .filter(sort_price__isnull=False))
     category = None
     title = "Каталог"
     if slug:
@@ -77,7 +84,9 @@ def catalog(request, slug=None):
 
     sale = request.GET.get("sale") == "1"
     if sale:
-        products = products.filter(old_price__isnull=False)
+        discounted = ProductVariant.objects.filter(
+            product=OuterRef("pk"), is_active=True, old_price__gt=F("price"))
+        products = products.filter(Exists(discounted))
         if not q and not slug:
             title = "Розпродаж"
 
@@ -92,10 +101,11 @@ def catalog(request, slug=None):
 
 def product_detail(request, slug):
     product = get_object_or_404(
-    Product.objects.select_related("category").prefetch_related("images"),
+        Product.objects.select_related("category").prefetch_related("images", "variants"),
         slug=slug, is_active=True)
     related = (Product.objects.filter(category=product.category, is_active=True)
-               .exclude(pk=product.pk).select_related("category")[:4])
+               .exclude(pk=product.pk).select_related("category")
+               .prefetch_related("variants")[:4])
     return render(request, "product_detail.html", {"product": product, "related": related})
 
 
@@ -104,42 +114,48 @@ def cart_detail(request):
 
 
 @require_POST
-def cart_add(request, product_id):
-    product = get_object_or_404(Product, id=product_id, is_active=True)
-    Cart(request).add(product, max(_int(request.POST.get("quantity")), 1))
+def cart_add(request):
+    variant = get_object_or_404(
+        ProductVariant, id=_int(request.POST.get("variant_id"), 0),
+        is_active=True, product__is_active=True)
+    if variant.can_buy:
+        Cart(request).add(variant, max(_int(request.POST.get("quantity")), 1))
     return _back_to_page(request)
 
 
 @require_POST
-def cart_update(request, product_id):
-    product = get_object_or_404(Product, id=product_id)
-    Cart(request).set(product, _int(request.POST.get("quantity")))
+def cart_update(request, variant_id):
+    variant = get_object_or_404(ProductVariant, id=variant_id)
+    Cart(request).set(variant, _int(request.POST.get("quantity")))
     return _back_to_page(request)
 
 
 @require_POST
-def cart_remove(request, product_id):
-    product = get_object_or_404(Product, id=product_id)
-    Cart(request).remove(product)
+def cart_remove(request, variant_id):
+    variant = get_object_or_404(ProductVariant, id=variant_id)
+    Cart(request).remove(variant)
     return _back_to_page(request)
 
 
 def checkout(request):
     cart = Cart(request)
-    if not len(cart):
+    if not cart:
         return redirect("cart")
 
     if request.method == "POST":
         form = OrderForm(request.POST)
         if form.is_valid():
-            order = form.save(commit=False)
-            if request.user.is_authenticated:
-                order.user = request.user
-            order.save()
-            for item in cart:
-                OrderItem.objects.create(
-                    order=order, product=item["product"],
-                    price=item["product"].price, quantity=item["quantity"])
+            with transaction.atomic():   # або створиться все замовлення, або нічого
+                order = form.save(commit=False)
+                if request.user.is_authenticated:
+                    order.user = request.user
+                order.save()
+                for item in cart:
+                    variant = item["variant"]
+                    OrderItem.objects.create(
+                        order=order, product=item["product"], variant=variant,
+                        size=variant.size, price=variant.price,
+                        quantity=item["quantity"])
             cart.clear()
             request.session["last_order"] = order.pk
             return redirect("order_success", pk=order.pk)

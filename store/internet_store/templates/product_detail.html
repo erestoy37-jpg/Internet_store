@@ -32,28 +32,49 @@
       <div class="ph" role="img" aria-label="Місце для фото товару"></div>
     {% endif %}
     {% endwith %}
-    <div class="price">
-      <b>{{ product.price|floatformat:0 }} ₴</b>
-      {% if product.old_price %}
-        <s>{{ product.old_price|floatformat:0 }} ₴</s>
-      {% endif %}
-      {% if product.discount %}
-        <span class="badge inline">−{{ product.discount }}%</span>
-      {% endif %}
-    </div>
-    <form class="buyrow" method="post" action="{% url 'cart_add' product.id %}">
-      {% csrf_token %}
-      <input class="qty" type="number" name="quantity" value="1" min="1" max="99" aria-label="Кількість">
-      <button class="buy big" type="submit">Додати в кошик</button>
-    </form>
+    {% with default=product.default_variant %}
+    {% if default %}
+      <div class="price" aria-live="polite">
+        <b id="pdp-price-now">{{ default.price|floatformat:0 }} ₴</b>
+        <s id="pdp-price-old"{% if not default.discount %} hidden{% endif %}>{{ default.old_price|floatformat:0 }} ₴</s>
+        <span class="badge inline" id="pdp-price-disc"{% if not default.discount %} hidden{% endif %}>−{{ default.discount }}%</span>
+      </div>
+      <form class="buyform" method="post" action="{% url 'cart_add' %}">
+        {% csrf_token %}
+        <fieldset class="sizes">
+          <legend>Розмір</legend>
+          <div class="size-list">
+            {% for v in product.active_variants %}
+              <label class="size-opt{% if not v.can_buy %} off{% endif %}">
+                <input type="radio" name="variant_id" value="{{ v.id }}"
+                       data-price="{{ v.price|floatformat:0 }}"
+                       data-old="{% if v.discount %}{{ v.old_price|floatformat:0 }}{% endif %}"
+                       data-discount="{{ v.discount }}"
+                       {% if v == default %}checked{% endif %}{% if not v.can_buy %} disabled{% endif %}>
+                <span>{{ v.size }}</span>
+                {% if v.availability != "in_stock" %}<small>{{ v.get_availability_display }}</small>{% endif %}
+              </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <div class="buyrow">
+          <input class="qty" type="number" name="quantity" value="1" min="1" max="99" aria-label="Кількість">
+          <button class="buy big" type="submit"{% if not product.can_buy %} disabled{% endif %}>Додати в кошик</button>
+        </div>
+      </form>
+    {% else %}
+      <p class="empty">Немає в наявності.</p>
+    {% endif %}
+    {% endwith %}
   </div>
 
   <aside class="specs">
     <h2>Характеристики</h2>
-    {% if product.material %}
+    {% if product.brand or product.sku or product.material %}
       <dl>
-        <dt>Тканина</dt>
-        <dd>{{ product.material }}</dd>
+        {% if product.brand %}<dt>Виробник</dt><dd>{{ product.brand.name }}</dd>{% endif %}
+        {% if product.sku %}<dt>Артикул</dt><dd>{{ product.sku }}</dd>{% endif %}
+        {% if product.material %}<dt>Тканина</dt><dd>{{ product.material }}</dd>{% endif %}
       </dl>
     {% endif %}
     {% if product.description %}
@@ -98,5 +119,26 @@
       x0 = null;
     });
   });
+</script>
+<script>
+  // зміна розміру -> оновлюємо ціну, стару ціну і знижку без перезавантаження
+  (function () {
+    var form = document.querySelector('.buyform');
+    if (!form) return;
+    var now = document.getElementById('pdp-price-now');
+    var old = document.getElementById('pdp-price-old');
+    var disc = document.getElementById('pdp-price-disc');
+    form.addEventListener('change', function (e) {
+      var r = e.target;
+      if (r.name !== 'variant_id') return;
+      now.textContent = r.dataset.price + ' ₴';
+      var hasOld = !!r.dataset.old;
+      old.hidden = disc.hidden = !hasOld;
+      if (hasOld) {
+        old.textContent = r.dataset.old + ' ₴';
+        disc.textContent = '−' + r.dataset.discount + '%';
+      }
+    });
+  })();
 </script>
 {% endblock %}

@@ -11,17 +11,18 @@
   <tbody>
   {% for item in cart %}
     <tr>
-      <td><a href="{{ item.product.get_absolute_url }}">{{ item.product.name }}</a></td>
-      <td>{{ item.product.price|floatformat:0 }} ₴</td>
+      <td><a href="{{ item.product.get_absolute_url }}">{{ item.product.name }}</a>
+        {% if item.variant.size %}<div class="meta">Розмір: {{ item.variant.size }}</div>{% endif %}</td>
+      <td>{{ item.variant.price|floatformat:0 }} ₴</td>
       <td>
-        <form class="inline" method="post" action="{% url 'cart_update' item.product.id %}">{% csrf_token %}
+        <form class="inline" method="post" action="{% url 'cart_update' item.variant.id %}">{% csrf_token %}
           <input class="qty" type="number" name="quantity" value="{{ item.quantity }}" min="0" max="99" aria-label="Кількість">
           <button class="tab" type="submit">Оновити</button>
         </form>
       </td>
       <td><b>{{ item.total|floatformat:0 }} ₴</b></td>
       <td>
-        <form class="inline" method="post" action="{% url 'cart_remove' item.product.id %}">{% csrf_token %}
+        <form class="inline" method="post" action="{% url 'cart_remove' item.variant.id %}">{% csrf_token %}
           <button class="linkbtn" type="submit">Видалити</button>
         </form>
       </td>

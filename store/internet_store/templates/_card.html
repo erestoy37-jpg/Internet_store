@@ -1,13 +1,28 @@
 <article class="card hue{{ p.category.hue }}">
-  {% if p.discount %}<span class="badge">−{{ p.discount }}%</span>{% endif %}
+  {% if p.discount %}<span class="badge">−{{ p.discount }}%</span>{% elif p.badge %}<span class="badge">{{ p.get_badge_display }}</span>{% endif %}
   <a href="{{ p.get_absolute_url }}">
     {% if p.image %}<img class="ph" src="{{ p.image.url }}" alt="{{ p.name }}">
     {% else %}<div class="ph" role="img" aria-label="Місце для фото товару"></div>{% endif %}
   </a>
   <h3><a href="{{ p.get_absolute_url }}">{{ p.name }}</a></h3>
   {% if p.material %}<div class="meta">Тканина: {{ p.material }}</div>{% endif %}
-  <div class="price"><b>{{ p.price|floatformat:0 }} ₴</b>{% if p.old_price %}<s>{{ p.old_price|floatformat:0 }} ₴</s>{% endif %}</div>
-  <form method="post" action="{% url 'cart_add' p.id %}">{% csrf_token %}
-    <button class="buy" type="submit" style="width:100%">Купити</button>
-  </form>
+  {% with v=p.default_variant %}
+    {% if v %}
+      <div class="price"><b>{% if p.has_price_range %}від {% endif %}{{ v.price|floatformat:0 }} ₴</b>{% if v.discount %}<s>{{ v.old_price|floatformat:0 }} ₴</s>{% endif %}</div>
+      {% with only=p.single_variant %}
+        {% if only and only.can_buy %}
+          <form method="post" action="{% url 'cart_add' %}">{% csrf_token %}
+            <input type="hidden" name="variant_id" value="{{ only.id }}">
+            <button class="buy" type="submit" style="width:100%">Купити</button>
+          </form>
+        {% elif only %}
+          <button class="buy" type="button" style="width:100%" disabled>{{ only.get_availability_display }}</button>
+        {% else %}
+          <a class="buy" href="{{ p.get_absolute_url }}" style="display:block;width:100%">Обрати розмір</a>
+        {% endif %}
+      {% endwith %}
+    {% else %}
+      <div class="meta">Немає в наявності</div>
+    {% endif %}
+  {% endwith %}
 </article>

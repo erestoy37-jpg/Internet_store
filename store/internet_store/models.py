@@ -37,17 +37,39 @@ class Category(models.Model):
     def hue(self):
         return self.pk % 6
 
+class Brand(WebPImageMixin, models.Model):
+    webp_fields = ("logo",)   # логотип теж конвертується у webp
+
+    name = models.CharField("Назва", max_length=100)
+    slug = models.SlugField("Slug (для адреси)", unique=True)
+    logo = models.ImageField("Логотип", upload_to="brands/", blank=True, null=True)
+    description = models.TextField("Опис", blank=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "Виробник"
+        verbose_name_plural = "Виробники"
+
+    def __str__(self):
+        return self.name
 
 class Product(WebPImageMixin, models.Model):
+    BADGES = [
+        ("", "Без мітки"),
+        ("new", "Новинка"),
+        ("limited", "Лімітовано"),
+        ("preorder", "Під замовлення"),
+    ]
     category = models.ForeignKey(Category, on_delete=models.PROTECT,
                                  related_name="products", verbose_name="Категорія")
+    brand = models.ForeignKey("Brand", on_delete=models.SET_NULL, null=True, blank=True,
+                              related_name="products", verbose_name="Виробник")
+    sku = models.CharField("Артикул", max_length=50, blank=True)
+    badge = models.CharField("Мітка", max_length=10, choices=BADGES, blank=True)
     name = models.CharField("Назва", max_length=200)
     slug = models.SlugField("Slug (для адреси)", unique=True)
     description = models.TextField("Опис", blank=True)
     material = models.CharField("Тканина", max_length=100, blank=True)
-    price = models.DecimalField("Ціна", max_digits=10, decimal_places=2)
-    old_price = models.DecimalField("Стара ціна", max_digits=10, decimal_places=2,
-                                    null=True, blank=True)
     image = models.ImageField("Фото", upload_to="products/", blank=True, null=True)
     is_hit = models.BooleanField("Хіт продажу", default=False)
     is_active = models.BooleanField("Показувати на сайті", default=True)
@@ -65,10 +87,40 @@ class Product(WebPImageMixin, models.Model):
         return reverse("product_detail", args=[self.slug])
 
     @property
+    def active_variants(self):
+        """Активні розміри. Використовує prefetch_related("variants"), якщо він є."""
+        return [v for v in self.variants.all() if v.is_active]
+
+    @property
+    def default_variant(self):
+        """Найдешевший розмір (серед доступних до покупки, якщо такі є)."""
+        variants = self.active_variants
+        pool = [v for v in variants if v.can_buy] or variants
+        return min(pool, key=lambda v: v.price) if pool else None
+
+    @property
+    def single_variant(self):
+        """Єдиний розмір, якщо він один (тоді «Купити» можна показати прямо в картці)."""
+        variants = self.active_variants
+        return variants[0] if len(variants) == 1 else None
+
+    @property
+    def min_price(self):
+        v = self.default_variant
+        return v.price if v else None
+
+    @property
+    def has_price_range(self):
+        return len({v.price for v in self.active_variants}) > 1
+
+    @property
     def discount(self):
-        if self.old_price and self.old_price > self.price:
-            return int(round((1 - self.price / self.old_price) * 100))
-        return 0
+        """Найбільша знижка серед розмірів (для мітки −N% на картці)."""
+        return max((v.discount for v in self.active_variants), default=0)
+
+    @property
+    def can_buy(self):
+        return any(v.can_buy for v in self.active_variants)
 
     @property
     def gallery(self):
@@ -77,6 +129,46 @@ class Product(WebPImageMixin, models.Model):
             urls.append(self.image.url)
         urls += [i.image.url for i in self.images.all()]
         return urls
+
+class ProductVariant(models.Model):
+    AVAILABILITY = [
+        ("in_stock", "В наявності"),
+        ("preorder", "Під замовлення"),
+        ("out", "Немає в наявності"),
+    ]
+
+    product = models.ForeignKey(Product, on_delete=models.CASCADE,
+                                related_name="variants", verbose_name="Товар")
+    size = models.CharField("Розмір", max_length=100, help_text="Напр.: Євро 200×210")
+    sku = models.CharField("Артикул", max_length=50, blank=True)
+    price = models.DecimalField("Ціна", max_digits=10, decimal_places=2)
+    old_price = models.DecimalField("Стара ціна", max_digits=10, decimal_places=2,
+                                    null=True, blank=True)
+    availability = models.CharField("Наявність", max_length=10,
+                                    choices=AVAILABILITY, default="in_stock")
+    is_active = models.BooleanField("Показувати", default=True)
+    order = models.PositiveSmallIntegerField("Порядок", default=0)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "Розмір (варіант)"
+        verbose_name_plural = "Розміри (варіанти)"
+        constraints = [
+            models.UniqueConstraint(fields=["product", "size"], name="uniq_variant_size"),
+        ]
+
+    def __str__(self):
+        return f"{self.product} - {self.size}"
+
+    @property
+    def discount(self):
+        if self.old_price and self.old_price > self.price:
+            return int(round((1 - self.price / self.old_price) * 100))
+        return 0
+
+    @property
+    def can_buy(self):
+        return self.is_active and self.availability != "out"
 
 class ProductImage(WebPImageMixin, models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE,
@@ -127,10 +219,14 @@ class Order(models.Model):
 class OrderItem(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items")
     product = models.ForeignKey(Product, on_delete=models.PROTECT, verbose_name="Товар")
+    variant = models.ForeignKey("ProductVariant", on_delete=models.SET_NULL, null=True, blank=True,
+                                verbose_name="Розмір (варіант)")
+    size = models.CharField("Розмір", max_length=100, blank=True)  # знімок на момент покупки
     price = models.DecimalField("Ціна", max_digits=10, decimal_places=2)
     quantity = models.PositiveIntegerField("Кількість", default=1)
 
     def __str__(self):
-        return f"{self.product} × {self.quantity}"
+        size = f" ({self.size})" if self.size else ""
+        return f"{self.product}{size} × {self.quantity}"
 
 # Create your models here.

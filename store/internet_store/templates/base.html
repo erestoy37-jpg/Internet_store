@@ -84,15 +84,15 @@
         <li>
           <div class="d-info">
             <a href="{{ item.product.get_absolute_url }}">{{ item.product.name }}</a>
-            <span class="meta">{{ item.product.price|floatformat:0 }} ₴ за шт.</span>
-            <form class="d-qty" method="post" action="{% url 'cart_update' item.product.id %}">{% csrf_token %}
+            <span class="meta">{% if item.variant.size %}{{ item.variant.size }} · {% endif %}{{ item.variant.price|floatformat:0 }} ₴ за шт.</span>
+            <form class="d-qty" method="post" action="{% url 'cart_update' item.variant.id %}">{% csrf_token %}
               <input class="qty" type="number" name="quantity" value="{{ item.quantity }}" min="0" max="99" aria-label="Кількість">
               <button type="submit">Оновити</button>
             </form>
           </div>
           <div class="d-side">
             <b>{{ item.total|floatformat:0 }} ₴</b>
-            <form method="post" action="{% url 'cart_remove' item.product.id %}">{% csrf_token %}
+            <form method="post" action="{% url 'cart_remove' item.variant.id %}">{% csrf_token %}
               <button type="submit">Видалити</button>
             </form>
           </div>

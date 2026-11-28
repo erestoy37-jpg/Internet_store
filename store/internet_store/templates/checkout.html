@@ -13,7 +13,7 @@
     <h2>Ваше замовлення</h2>
     <ul>
       {% for item in cart %}
-        <li><span>{{ item.product.name }} × {{ item.quantity }}</span><span>{{ item.total|floatformat:0 }} ₴</span></li>
+        <li><span>{{ item.product.name }}{% if item.variant.size %}, {{ item.variant.size }}{% endif %} × {{ item.quantity }}</span><span>{{ item.total|floatformat:0 }} ₴</span></li>
       {% endfor %}
     </ul>
     <div class="total"><span>Разом</span><span>{{ cart.total|floatformat:0 }} ₴</span></div>
