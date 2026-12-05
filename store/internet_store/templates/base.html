@@ -17,36 +17,68 @@
 </script>
 <link rel="stylesheet" href="{% static 'css/style.css' %}">
 <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+<link rel="stylesheet" href="{% static 'css/home.css' %}">
 </head>
 <body>
-<div class="top"><div class="wrap"><span>Безкоштовна лінія: 0 (800) 000 000</span><span>Щодня 9:00–18:00 · Доставка по всій Україні</span></div></div>
+
+<div class="top"><div class="wrap">
+  <span class="top-msg">Безкоштовна доставка Новою поштою · відправка в день замовлення</span>
+  <span class="top-links">
+    <a href="tel:+380800000000">0 (800) 000 000</a>
+    <a href="#">Telegram</a>
+    <a href="#">Viber</a>
+    <a href="#">Instagram</a>
+  </span>
+</div></div>
 
 <header class="main"><div class="wrap">
   <div class="hrow">
     <a class="logo" href="{% url 'index' %}">Тихий Сон</a>
 
-    <nav class="cats" aria-label="Категорії"><ul>
-      <li><a class="hot" href="{% url 'catalog' %}?sale=1">Розпродаж</a></li>
-      {% for c in nav_categories %}<li><a href="{{ c.get_absolute_url }}">{{ c.name }}</a></li>{% endfor %}
-    </ul></nav>
+    <div class="catalog-menu">
+      <button type="button" class="catalog-btn" id="catalog-btn" aria-expanded="false" aria-controls="catalog-panel">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        Каталог
+      </button>
+      <div class="catalog-panel" id="catalog-panel" hidden>
+        <ul>
+          {% for c in nav_categories %}<li><a href="{{ c.get_absolute_url }}">{{ c.name }}</a></li>{% endfor %}
+          <li class="all"><a href="{% url 'catalog' %}">Увесь каталог →</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <nav class="mainnav" aria-label="Основне меню">
+      <a href="{% url 'catalog' %}?sort=new">Новинки</a>
+      <a class="hot" href="{% url 'catalog' %}?sale=1">Акції</a>
+    </nav>
 
     <form class="search" role="search" action="{% url 'catalog' %}" method="get">
       <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Пошук ковдр, подушок, білизни…" aria-label="Пошук">
     </form>
 
     <div class="icons">
-      {% if user.is_authenticated %}
       <button type="button" class="ib theme-toggle" id="theme-toggle" aria-label="Перемкнути тему" title="Світла / темна тема">
         <svg class="i-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
         <svg class="i-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
       </button>
+      {% if user.is_authenticated %}
         <form class="inline" method="post" action="{% url 'logout' %}">{% csrf_token %}
-          <button class="ib" type="submit">Вийти ({{ user.username }})</button>
+          <button class="ib ib-account" type="submit" title="Вийти ({{ user.username }})">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+            <span class="ib-label">Вийти</span>
+          </button>
         </form>
       {% else %}
-        <a class="ib" href="{% url 'login' %}">Увійти</a>
+        <a class="ib ib-account" href="{% url 'login' %}">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+          <span class="ib-label">Увійти</span>
+        </a>
       {% endif %}
-      <a class="ib" href="{% url 'cart' %}" data-cart-open aria-label="Кошик">Кошик <span class="cnt">{{ cart_count }}</span></a>
+      <a class="ib ib-cart" href="{% url 'cart' %}" data-cart-open aria-label="Кошик">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.5L20.5 8H6"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg>
+        <span class="ib-label">Кошик</span> <span class="cnt">{{ cart_count }}</span>
+      </a>
     </div>
   </div>
 </div></header>
@@ -57,19 +89,54 @@
 
 <footer><div class="wrap">
   <div class="fgrid">
-    <div><div class="logo">Тихий Сон</div><p>Текстиль для дому від виробника. Київ, вул. Прикладна, 1.</p></div>
+    <div>
+      <div class="logo">Тихий Сон</div>
+      <p>Текстиль для дому від виробника: ковдри, подушки, постільна білизна.</p>
+      <p><a href="tel:+380800000000"><b>0 (800) 000 000</b></a><br>щодня 9:00–18:00</p>
+    </div>
+    <div><h4>Каталог</h4>
+      {% for c in nav_categories %}<a href="{{ c.get_absolute_url }}">{{ c.name }}</a>{% endfor %}
+      <a href="{% url 'catalog' %}?sale=1">Акції та знижки</a></div>
     <div><h4>Покупцям</h4>
       <a href="{% url 'info' 'delivery' %}">Доставка та оплата</a>
       <a href="{% url 'info' 'returns' %}">Повернення та обмін</a>
-      <a href="{% url 'catalog' %}?sale=1">Акції та знижки</a></div>
-    <div><h4>Компанія</h4>
       <a href="{% url 'info' 'about' %}">Про нас</a>
-      <a href="{% url 'catalog' %}">Каталог</a>
       <a href="{% url 'info' 'contacts' %}">Контакти</a></div>
-    <div><h4>Зв’язок</h4><a href="tel:+380800000000">0 (800) 000 000</a><a href="#">Instagram</a><a href="#">Telegram</a></div>
+    <div><h4>Ми в соцмережах</h4><a href="#">Instagram</a><a href="#">Telegram</a><a href="#">Facebook</a></div>
   </div>
   <small>© 2026 Тихий Сон. Шаблон для навчання й прототипів. <a href="#">Договір публічної оферти</a></small>
 </div></footer>
+
+{# нижня панель навігації на телефоні #}
+<nav class="tabbar" aria-label="Швидка навігація">
+  <a href="{% url 'catalog' %}">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Каталог</a>
+  <button type="button" data-sheet-open>
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Категорії</button>
+  <a href="{% url 'catalog' %}?sale=1" class="hot">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="8" cy="8" r="1.2"/></svg>Акції</a>
+  <a href="{% url 'cart' %}" data-cart-open>
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.5L20.5 8H6"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg>Кошик<span class="cnt">{{ cart_count }}</span></a>
+  {% if user.is_authenticated %}
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+      <button type="submit">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Вийти</button>
+    </form>
+  {% else %}
+    <a href="{% url 'login' %}">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Увійти</a>
+  {% endif %}
+</nav>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-body" role="dialog" aria-label="Категорії">
+    <div class="sheet-head"><b>Категорії</b><button type="button" class="d-close" data-sheet-close aria-label="Закрити">×</button></div>
+    <ul>
+      {% for c in nav_categories %}<li><a href="{{ c.get_absolute_url }}">{{ c.name }}</a></li>{% endfor %}
+      <li><a href="{% url 'catalog' %}">Увесь каталог →</a></li>
+    </ul>
+  </div>
+</div>
 
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="cart-drawer" aria-label="Кошик" aria-hidden="true">
@@ -108,64 +175,6 @@
   {% endif %}
 </aside>
 
-<script>
-  (function () {
-    if (location.pathname === '/cart/') return;   // на сторінці кошика панель не потрібна
-    var drawer = document.getElementById('cart-drawer');
-    var scrim = document.getElementById('scrim');
-
-    function openCart() {
-      drawer.classList.add('open');
-      scrim.classList.add('open');
-      drawer.setAttribute('aria-hidden', 'false');
-      document.body.classList.add('no-scroll');
-    }
-    function closeCart() {
-      drawer.classList.remove('open');
-      scrim.classList.remove('open');
-      drawer.setAttribute('aria-hidden', 'true');
-      document.body.classList.remove('no-scroll');
-    }
-
-    document.querySelectorAll('[data-cart-open]').forEach(function (a) {
-      a.addEventListener('click', function (e) { e.preventDefault(); openCart(); });
-    });
-    scrim.addEventListener('click', closeCart);
-    drawer.querySelector('.d-close').addEventListener('click', closeCart);
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeCart(); });
-
-    // після «Купити» / «Оновити» / «Видалити» адреса містить #cart — відкриваємо панель
-    if (location.hash === '#cart') {
-      openCart();
-      history.replaceState(null, '', location.pathname + location.search);
-    }
-  })();
-</script>
-
-<script>
-  (function () {
-    var root = document.documentElement;
-    var btn = document.getElementById('theme-toggle');
-    var mq = window.matchMedia('(prefers-color-scheme: dark)');
-
-    function current() {
-      return root.getAttribute('data-theme') || (mq.matches ? 'dark' : 'light');
-    }
-    function sync() {
-      btn.setAttribute('aria-pressed', current() === 'dark' ? 'true' : 'false');
-    }
-
-    btn.addEventListener('click', function () {
-      var next = current() === 'dark' ? 'light' : 'dark';
-      root.setAttribute('data-theme', next);
-      try { localStorage.setItem('theme', next); } catch (e) {}
-      sync();
-    });
-
-    mq.addEventListener('change', sync);
-    sync();
-  })();
-</script>
-
+<script src="{% static 'js/site.js' %}" defer></script>
 </body>
 </html>

@@ -53,7 +53,7 @@ def _back_to_page(request):
 def index(request):
     active_cat = request.GET.get("cat", "")
     hits = (Product.objects.filter(is_active=True, is_hit=True)
-            .select_related("category").prefetch_related("variants"))
+            .select_related("category", "brand").prefetch_related("variants"))
     if active_cat:
         hits = hits.filter(category__slug=active_cat)
     return render(request, "index.html", {
@@ -65,7 +65,7 @@ def index(request):
 
 def catalog(request, slug=None):
     products = (Product.objects.filter(is_active=True)
-                .select_related("category").prefetch_related("variants")
+                .select_related("category", "brand").prefetch_related("variants")
                 # sort_price - найменша ціна серед активних розмірів (для сортування);
                 # товари без активних розмірів у каталозі не показуємо
                 .annotate(sort_price=Min("variants__price", filter=Q(variants__is_active=True)))
@@ -105,7 +105,7 @@ def product_detail(request, slug):
         .prefetch_related("images", "variants", "attribute_values__attribute"),
         slug=slug, is_active=True)
     related = (Product.objects.filter(category=product.category, is_active=True)
-               .exclude(pk=product.pk).select_related("category")
+               .exclude(pk=product.pk).select_related("category", "brand")
                .prefetch_related("variants")[:4])
     return render(request, "product_detail.html", {"product": product, "related": related})
 

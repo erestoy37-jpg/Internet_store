@@ -1,0 +1,144 @@
+/* ===== Шапка ===== */
+.top .wrap{align-items:center}
+.top-links{display:flex;gap:18px;flex-wrap:wrap}
+.top-links a:hover{text-decoration:underline}
+
+.catalog-menu{position:relative}
+.catalog-btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:10px;padding:10px 16px;background:var(--brand);color:var(--brand-ink);font-weight:700}
+.catalog-btn:hover{filter:brightness(1.1)}
+.catalog-panel{position:absolute;top:calc(100% + 8px);left:0;min-width:240px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:8px;z-index:30}
+.catalog-panel[hidden]{display:none}
+.catalog-panel ul{list-style:none;margin:0;padding:0}
+.catalog-panel a{display:block;padding:10px 14px;border-radius:8px;font-weight:500}
+.catalog-panel a:hover{background:var(--tint)}
+.catalog-panel .all a{color:var(--brand);font-weight:700;border-top:1px solid var(--line);border-radius:0 0 8px 8px;margin-top:4px}
+
+.mainnav{display:flex;gap:2px}
+.mainnav a{padding:8px 12px;border-radius:8px;font-weight:600}
+.mainnav a:hover{background:var(--tint)}
+.mainnav a.hot{color:var(--sale);font-weight:800}
+
+.hrow{gap:14px}
+.hrow .search{flex:1 1 280px;max-width:560px;min-width:160px}
+.hrow .icons{flex-shrink:0;align-items:center}
+a.ib,button.ib{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ib .cnt{position:static;margin-left:2px;padding:0 5px}
+form.inline{display:inline}
+
+/* ===== Головна: слайдер ===== */
+.hero2{position:relative;border-radius:18px;overflow:hidden;margin:22px 0;min-height:360px;color:#fff;isolation:isolate}
+.hs-slide{position:absolute;inset:0;display:flex;align-items:flex-end;padding:44px 56px 64px;opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}
+.hs-slide.active{opacity:1;visibility:visible;position:relative;min-height:360px}
+.hs-slide.s1{background:linear-gradient(120deg,#26366b,#5d6fc0 65%,#9bb0f0)}
+.hs-slide.s2{background:linear-gradient(120deg,#8c2a6b,#d6405f 70%,#f08a9d)}
+.hs-slide.s3{background:linear-gradient(120deg,#1d5f68,#3c9a9f 70%,#8fd1cf)}
+.hs-text{max-width:520px;display:flex;flex-direction:column;gap:14px}
+.hs-title{margin:0;font-size:clamp(30px,4.4vw,52px);line-height:1.05;letter-spacing:-.025em}
+.hs-text p{margin:0;font-size:17px;opacity:.95}
+.hero2 .btn{align-self:flex-start;background:#fff;color:#26366b}
+.hs-arrow{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.88);color:#1b2440;display:grid;place-items:center;z-index:2}
+.hs-arrow.prev{left:14px}.hs-arrow.next{right:14px}
+.hs-arrow:hover{background:#fff}
+.hs-dots{position:absolute;left:0;right:0;bottom:18px;display:flex;justify-content:center;gap:8px;z-index:2}
+.hs-dot{width:10px;height:10px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.5)}
+.hs-dot.active{background:#fff;width:26px;border-radius:6px}
+
+/* ===== Головна: категорії ===== */
+.home-cats{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin:0 0 44px}
+.home-cats .cat{aspect-ratio:4/3;font-size:18px;padding:16px;border-radius:16px}
+
+.sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px}
+.sec-head h2{margin:0}
+.sec-head a{color:var(--brand);font-weight:600}
+.sec-head a:hover{text-decoration:underline}
+
+/* ===== Картка товару ===== */
+.card{padding:14px;gap:6px;transition:box-shadow .2s,transform .2s}
+.card:hover{box-shadow:0 10px 28px rgba(0,0,0,.12);transform:translateY(-2px)}
+.card-img{display:block;border-radius:10px;overflow:hidden}
+.card img.ph{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.card h3{margin:6px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:0 0 auto;min-height:2.7em}
+.card h3 a:hover{color:var(--brand)}
+.card .meta b{color:var(--ink);font-weight:600}
+.card .sizes-line{line-height:1.4}
+.card .price{margin-top:auto;padding-top:6px;flex-wrap:wrap}
+.card .price b{font-size:20px}
+.card .buy{display:block;text-align:center;width:100%}
+.card form{margin:0}
+.badge-soft{background:var(--brand);color:var(--brand-ink)}
+
+/* ===== Головна: Акції / Новинки ===== */
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0 0 44px}
+.duo-tile{border-radius:18px;padding:36px;min-height:220px;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;color:#fff;transition:filter .2s}
+.duo-tile:hover{filter:brightness(1.07)}
+.duo-tile.d1{background:linear-gradient(120deg,#8c2a6b,#d6405f)}
+.duo-tile.d2{background:linear-gradient(120deg,#1d5f68,#3c9a9f)}
+.duo-tile h2{margin:0;color:#fff}
+.duo-tile p{margin:0;max-width:38ch;opacity:.95}
+.duo-tile .btn{align-self:flex-start;background:#fff;color:#1b2440}
+
+/* ===== Головна: про магазин ===== */
+.about-home{display:grid;grid-template-columns:1.2fr 1fr;gap:28px;align-items:center;margin:0 0 44px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:32px}
+.about-home h2{margin-top:0}
+.about-home p{color:var(--muted);margin:0 0 12px}
+.about-img{aspect-ratio:4/3;border-radius:14px;background:linear-gradient(150deg,var(--tint),var(--line))}
+
+.info-duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0 0 44px}
+.info-tile{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:26px;transition:box-shadow .2s}
+.info-tile:hover{box-shadow:0 10px 28px rgba(0,0,0,.1)}
+.info-tile h3{margin:0;font-size:22px}
+.info-tile p{margin:0;color:var(--muted)}
+.info-tile span{color:var(--brand);font-weight:700;margin-top:auto}
+
+/* ===== Головна: питання та відповіді ===== */
+.faq{margin:0 0 48px}
+.faq-item{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:10px}
+.faq-item summary{cursor:pointer;list-style:none;padding:16px 52px 16px 20px;font-weight:600;position:relative}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item summary::after{content:"+";position:absolute;right:20px;top:50%;transform:translateY(-50%);font-size:24px;line-height:1;color:var(--brand)}
+.faq-item[open] summary::after{content:"−"}
+.faq-item p{margin:0;padding:0 20px 18px;color:var(--muted)}
+
+/* ===== Нижня панель на телефоні й список категорій ===== */
+.tabbar{display:none}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:flex;align-items:flex-end}
+.sheet[hidden]{display:none}
+.sheet-body{width:100%;max-height:75vh;overflow:auto;background:var(--surface);border-radius:18px 18px 0 0;padding:18px 20px calc(18px + env(safe-area-inset-bottom,0px))}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:18px}
+.sheet ul{list-style:none;margin:0;padding:0}
+.sheet li a{display:block;padding:14px 4px;border-bottom:1px solid var(--line);font-weight:500}
+.no-scroll{overflow:hidden}
+
+/* ===== Адаптивність ===== */
+@media (max-width:1100px){
+  .home-cats{grid-template-columns:repeat(3,1fr)}
+  .mainnav{display:none}
+}
+@media (max-width:820px){
+  .top{display:none}
+  .catalog-menu{display:none}
+  .hrow{flex-wrap:wrap}
+  .search{order:3;flex:1 1 100%}
+  .logo{margin-right:auto}
+  .ib-label{display:none}
+  .hero2,.hs-slide.active{min-height:300px}
+  .hs-slide{padding:28px 24px 56px}
+  .hs-arrow{display:none}
+  .duo,.info-duo,.about-home{grid-template-columns:1fr}
+  .about-home{padding:22px}
+  .grid{grid-template-columns:repeat(2,1fr);gap:10px}
+  .card{padding:10px}
+  body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+  .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .tabbar>a,.tabbar>button,.tabbar form{flex:1;display:flex}
+  .tabbar a,.tabbar button{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 2px;border:0;background:none;color:var(--muted);font-size:11px;font-weight:600}
+  .tabbar a.hot{color:var(--sale)}
+  .tabbar .cnt{top:2px;right:calc(50% - 22px)}
+}
+@media (max-width:520px){
+  .home-cats{grid-template-columns:repeat(2,1fr)}
+  .fgrid{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  .hs-slide,.card,.duo-tile,.info-tile{transition:none}
+}

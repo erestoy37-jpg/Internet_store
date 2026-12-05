@@ -21,6 +21,8 @@ from django.urls import include, path
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/v1/', include('internet_store.api.urls')),
+    path('api-auth/', include('rest_framework.urls')),
     path('', include('internet_store.urls')),
 ]
 

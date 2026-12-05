@@ -1,26 +1,58 @@
 {% extends "base.html" %}
 {% block content %}
-  <section class="hero">
-    <div class="slide">
-      <h1>Текстиль для спокійного сну</h1>
-      <p>Ковдри, подушки та постільна білизна безпосередньо від виробника. Знижки до 50% на хіти сезону.</p>
-      <a class="btn" href="#hits">Обрати товар</a>
+
+  <section class="hero2" data-slider aria-roledescription="carousel" aria-label="Акції та новинки">
+    <div class="hs-slide s1 active">
+      <div class="hs-text">
+        <h1 class="hs-title">Ковдри для спокійного сну</h1>
+        <p>Теплі, легкі й антиалергенні моделі від виробника. Обирайте за розміром і наповнювачем.</p>
+        <a class="btn" href="{% url 'catalog' %}">До каталогу</a>
+      </div>
     </div>
-    <div class="side">
-      <a class="mini sale" href="{% url 'catalog' %}?sale=1"><b>Розпродаж −80%</b><span>Ковдри та подушки, що закінчуються</span></a>
-      <a class="mini" href="{% url 'info' 'about' %}"><b>Подарункові сертифікати</b><span>Від 500 ₴, дійсні рік</span></a>
+    <div class="hs-slide s2">
+      <div class="hs-text">
+        <h2 class="hs-title">Вигідні пропозиції</h2>
+        <p>Знижки на ковдри, подушки й постільну білизну. Кількість обмежена.</p>
+        <a class="btn" href="{% url 'catalog' %}?sale=1">Дивитись акції</a>
+      </div>
+    </div>
+    <div class="hs-slide s3">
+      <div class="hs-text">
+        <h2 class="hs-title">Наші новинки</h2>
+        <p>Свіжі надходження в каталозі: ще більше комфорту й затишку вдома.</p>
+        <a class="btn" href="{% url 'catalog' %}?sort=new">Переглянути</a>
+      </div>
+    </div>
+    <button type="button" class="hs-arrow prev" aria-label="Попередній слайд">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <button type="button" class="hs-arrow next" aria-label="Наступний слайд">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+    <div class="hs-dots">
+      <button type="button" class="hs-dot active" aria-label="Слайд 1"></button>
+      <button type="button" class="hs-dot" aria-label="Слайд 2"></button>
+      <button type="button" class="hs-dot" aria-label="Слайд 3"></button>
     </div>
   </section>
 
   <section class="perks" aria-label="Переваги">
-    <div class="perk"><b>Від виробника</b><span>Власне виробництво, ціни без націнок</span></div>
-    <div class="perk"><b>Швидка доставка</b><span>Нова пошта, Укрпошта, кур’єр</span></div>
+    <div class="perk"><b>Безкоштовна доставка</b><span>Новою поштою по всій Україні</span></div>
+    <div class="perk"><b>Відправка в день замовлення</b><span>Якщо оформили до 13:00 у будні</span></div>
     <div class="perk"><b>Обмін і повернення</b><span>14 днів на роздуми</span></div>
-    <div class="perk"><b>Консультація</b><span>Допоможемо обрати наповнювач</span></div>
+    <div class="perk"><b>Допоможемо обрати</b><span>Підкажемо розмір і наповнювач</span></div>
   </section>
 
+  <section class="home-cats" aria-label="Категорії">
+    {% for c in categories %}
+      <a class="cat" href="{{ c.get_absolute_url }}" style="--c1:{{ c.color1 }};--c2:{{ c.color2 }}">{{ c.name }}</a>
+    {% endfor %}
+  </section>
 
-  <h2 id="hits">Хіти продажу</h2>
+  <div class="sec-head" id="hits">
+    <h2>Популярне</h2>
+    <a href="{% url 'catalog' %}">Увесь каталог →</a>
+  </div>
   <div class="tabs">
     <a class="tab" href="{% url 'index' %}#hits" aria-selected="{% if not active_cat %}true{% else %}false{% endif %}">Усі</a>
     {% for c in categories %}
@@ -32,14 +64,58 @@
     {% empty %}<p class="empty" style="grid-column:1/-1">Хітів поки немає. У товарі в адмінці поставте позначку «Хіт продажу».</p>{% endfor %}
   </section>
 
-  <section class="banner">
-    <div><h2>Отримайте −10% на перше замовлення</h2><span>Зареєструйтесь — промокод прийде на пошту</span></div>
-    <a class="btn" href="{% url 'register' %}">Зареєструватися</a>
+  <section class="duo">
+    <a class="duo-tile d1" href="{% url 'catalog' %}?sale=1">
+      <h2>Акції</h2>
+      <p>Вигідні пропозиції та спеціальні ціни на текстиль для дому</p>
+      <span class="btn">Перейти в каталог</span>
+    </a>
+    <a class="duo-tile d2" href="{% url 'catalog' %}?sort=new">
+      <h2>Новинки</h2>
+      <p>Нові товари для ще більшого комфорту та затишку</p>
+      <span class="btn">Перейти в каталог</span>
+    </a>
   </section>
 
-  <section class="seo">
-    <h2>Інтернет-магазин подушок та ковдр</h2>
-    <p>Тут розміщується SEO-текст про магазин: як обрати ковдру за розміром і наповнювачем, чим відрізняються пухові, вовняні та антиалергенні моделі, на що звертати увагу під час вибору подушки.</p>
-    <p>Замініть цей блок власним текстом: розкажіть про виробництво, гарантію, умови доставки та оплати. Додайте зрозумілі підзаголовки й корисні поради для покупців.</p>
+  <section class="about-home">
+    <div class="about-text">
+      <h2>Інтернет-магазин текстилю для дому</h2>
+      <p>Тихий Сон — це ковдри, подушки та постільна білизна від виробників, яким ми довіряємо. Ми добираємо моделі за складом, щільністю й розмірами, щоб ви могли обрати своє без довгих пошуків.</p>
+      <p>Замініть цей текст власним: розкажіть про виробництво, гарантію й умови доставки.</p>
+    </div>
+    <div class="about-img" role="img" aria-label="Затишний текстиль"></div>
+  </section>
+
+  <section class="info-duo">
+    <a class="info-tile" href="{% url 'info' 'delivery' %}">
+      <h3>Доставка та оплата</h3>
+      <p>Дізнайтеся, як ми відправляємо замовлення і які способи оплати доступні.</p>
+      <span>Детальніше →</span>
+    </a>
+    <a class="info-tile" href="{% url 'info' 'about' %}">
+      <h3>Про нас</h3>
+      <p>Наша історія, цінності та підхід до якості товарів у каталозі.</p>
+      <span>Дізнатись більше →</span>
+    </a>
+  </section>
+
+  <section class="faq" aria-label="Питання та відповіді">
+    <h2>Питання та відповіді</h2>
+    <details class="faq-item">
+      <summary>Як швидко ви відправляєте замовлення?</summary>
+      <p>Замовлення, оформлені до 13:00 у будні, відправляємо того ж дня. Номер відправлення надішлемо в SMS та на пошту.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Чи можна оплатити при отриманні?</summary>
+      <p>Так. Доступні оплата при отриманні на відділенні та оплата карткою онлайн. Спосіб ви обираєте під час оформлення замовлення.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Чи можна повернути або обміняти товар?</summary>
+      <p>Так, протягом 14 днів з моменту отримання. Товар має бути без слідів використання та в оригінальному пакуванні.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Як обрати розмір ковдри чи білизни?</summary>
+      <p>Орієнтуйтесь на розмір ліжка або матраца. У картці кожного товару вказано всі доступні розміри, а якщо сумніваєтесь, напишіть нам, і ми підкажемо.</p>
+    </details>
   </section>
 {% endblock %}
