@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Brand, Category, Product, ProductImage, ProductVariant, Order, OrderItem
+from .models import (Attribute, AttributeValue, Brand, Category, Order, OrderItem, Product, ProductImage, ProductVariant)
 
 
 @admin.register(Category)
@@ -13,6 +13,20 @@ class BrandAdmin(admin.ModelAdmin):
     list_display = ("name", "slug")
     prepopulated_fields = {"slug": ("name",)}
     search_fields = ("name",)
+
+
+class AttributeValueInline(admin.TabularInline):
+    model = AttributeValue
+    extra = 2
+    fields = ("value", "order")
+
+
+@admin.register(Attribute)
+class AttributeAdmin(admin.ModelAdmin):
+    list_display = ("name", "slug", "order", "use_in_filter")
+    list_editable = ("order", "use_in_filter")
+    prepopulated_fields = {"slug": ("name",)}
+    inlines = [AttributeValueInline]
 
 
 class ProductVariantInline(admin.TabularInline):
@@ -34,6 +48,7 @@ class ProductAdmin(admin.ModelAdmin):
     list_editable = ("badge", "is_hit", "is_active")
     search_fields = ("name", "sku")
     prepopulated_fields = {"slug": ("name",)}
+    filter_horizontal = ("attribute_values",)
     inlines = [ProductVariantInline, ProductImageInline]
 
     def get_queryset(self, request):

@@ -101,7 +101,8 @@ def catalog(request, slug=None):
 
 def product_detail(request, slug):
     product = get_object_or_404(
-        Product.objects.select_related("category").prefetch_related("images", "variants"),
+        Product.objects.select_related("category", "brand")
+        .prefetch_related("images", "variants", "attribute_values__attribute"),
         slug=slug, is_active=True)
     related = (Product.objects.filter(category=product.category, is_active=True)
                .exclude(pk=product.pk).select_related("category")

@@ -53,6 +53,41 @@ class Brand(WebPImageMixin, models.Model):
     def __str__(self):
         return self.name
 
+class Attribute(models.Model):
+    """Характеристика товару: Сезон, Наповнювач, Щільність тощо."""
+    name = models.CharField("Назва", max_length=100)
+    slug = models.SlugField("Slug (для адреси)", unique=True)
+    order = models.PositiveSmallIntegerField("Порядок", default=0)
+    use_in_filter = models.BooleanField("Показувати у фільтрах каталогу", default=True)
+
+    class Meta:
+        ordering = ["order", "name"]
+        verbose_name = "Характеристика"
+        verbose_name_plural = "Характеристики"
+
+    def __str__(self):
+        return self.name
+
+
+class AttributeValue(models.Model):
+    """Значення характеристики: Зимова, Верблюжа вовна, 300 г/м² тощо."""
+    attribute = models.ForeignKey(Attribute, on_delete=models.CASCADE,
+                                  related_name="values", verbose_name="Характеристика")
+    value = models.CharField("Значення", max_length=100)
+    order = models.PositiveSmallIntegerField("Порядок", default=0)
+
+    class Meta:
+        ordering = ["attribute__order", "attribute__name", "order", "value"]
+        verbose_name = "Значення характеристики"
+        verbose_name_plural = "Значення характеристик"
+        constraints = [
+            models.UniqueConstraint(fields=["attribute", "value"], name="uniq_attribute_value"),
+        ]
+
+    def __str__(self):
+        return f"{self.attribute.name}: {self.value}"
+
+
 class Product(WebPImageMixin, models.Model):
     BADGES = [
         ("", "Без мітки"),
@@ -70,6 +105,9 @@ class Product(WebPImageMixin, models.Model):
     slug = models.SlugField("Slug (для адреси)", unique=True)
     description = models.TextField("Опис", blank=True)
     material = models.CharField("Тканина", max_length=100, blank=True)
+    attribute_values = models.ManyToManyField("AttributeValue", blank=True,
+                                              related_name="products",
+                                              verbose_name="Характеристики")
     image = models.ImageField("Фото", upload_to="products/", blank=True, null=True)
     is_hit = models.BooleanField("Хіт продажу", default=False)
     is_active = models.BooleanField("Показувати на сайті", default=True)
@@ -121,6 +159,15 @@ class Product(WebPImageMixin, models.Model):
     @property
     def can_buy(self):
         return any(v.can_buy for v in self.active_variants)
+
+    @property
+    def attribute_groups(self):
+        """[(Характеристика, [значення, ...]), ...] для сторінки товару.
+        Для економії запитів у view робіть prefetch_related("attribute_values__attribute")."""
+        groups = {}
+        for v in self.attribute_values.all():
+            groups.setdefault(v.attribute, []).append(v.value)
+        return list(groups.items())
 
     @property
     def gallery(self):
