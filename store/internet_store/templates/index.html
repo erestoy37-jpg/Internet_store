@@ -45,7 +45,7 @@
 
   <section class="home-cats" aria-label="Категорії">
     {% for c in categories %}
-      <a class="cat" href="{{ c.get_absolute_url }}" style="--c1:{{ c.color1 }};--c2:{{ c.color2 }}">{{ c.name }}</a>
+      <a class="cat" href="{{ c.get_absolute_url }}" {{ c.style_attr }}>{{ c.name }}</a>
     {% endfor %}
   </section>
 

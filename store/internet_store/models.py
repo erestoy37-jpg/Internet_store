@@ -1,7 +1,12 @@
+import re
+
 from django.conf import settings
 from django.db import models
 from django.urls import reverse
+from django.utils.html import format_html
 from .utils import to_webp
+
+_HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?$")
 
 class WebPImageMixin:
     """Конвертує нові завантажені зображення у webp перед збереженням."""
@@ -36,6 +41,13 @@ class Category(models.Model):
     @property
     def hue(self):
         return self.pk % 6
+    @property
+    def style_attr(self):
+        """Готовий атрибут style="--c1:...;--c2:..." для плитки категорії.
+        Колір береться лише якщо це коректний hex (#abc або #aabbcc), інакше - стандартний."""
+        c1 = self.color1 if _HEX_COLOR.match(self.color1 or "") else "#26366b"
+        c2 = self.color2 if _HEX_COLOR.match(self.color2 or "") else "#5d6fc0"
+        return format_html('style="--c1:{};--c2:{}"', c1, c2)
 
 class Brand(WebPImageMixin, models.Model):
     webp_fields = ("logo",)   # логотип теж конвертується у webp
