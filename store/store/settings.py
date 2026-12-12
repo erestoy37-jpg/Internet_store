@@ -145,7 +145,7 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticatedOrReadOnly'],
     # обмеження частоти запитів (захист від перевантаження)
     'DEFAULT_THROTTLE_CLASSES': ['rest_framework.throttling.AnonRateThrottle'],
-    'DEFAULT_THROTTLE_RATES': {'anon': '120/min'},
+    'DEFAULT_THROTTLE_RATES': {'anon': '120/min', 'orders': '20/hour'},
     # JSON завжди; зручну сторінку для браузера (Browsable API) показуємо лише при DEBUG
     'DEFAULT_RENDERER_CLASSES': (
         ['rest_framework.renderers.JSONRenderer']

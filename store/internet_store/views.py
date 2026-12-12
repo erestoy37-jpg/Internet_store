@@ -4,7 +4,6 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from django.contrib.auth import login
-from django.db import transaction
 from django.db.models import Exists, F, Min, OuterRef, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -12,7 +11,8 @@ from django.views.decorators.http import require_POST
 
 from .cart import Cart
 from .forms import OrderForm, RegisterForm
-from .models import Category, Order, OrderItem, Product, ProductVariant
+from .models import Category, Order, Product, ProductVariant
+from .services import EmptyCartError, create_order_from_cart
 
 SORTS = {"new": "-created_at", "price": "sort_price", "-price": "-sort_price"}
 
@@ -146,18 +146,10 @@ def checkout(request):
     if request.method == "POST":
         form = OrderForm(request.POST)
         if form.is_valid():
-            with transaction.atomic():   # або створиться все замовлення, або нічого
-                order = form.save(commit=False)
-                if request.user.is_authenticated:
-                    order.user = request.user
-                order.save()
-                for item in cart:
-                    variant = item["variant"]
-                    OrderItem.objects.create(
-                        order=order, product=item["product"], variant=variant,
-                        size=variant.size, price=variant.price,
-                        quantity=item["quantity"])
-            cart.clear()
+            try:
+                order = create_order_from_cart(cart, form.save(commit=False), request.user)
+            except EmptyCartError:
+                return redirect("cart")
             request.session["last_order"] = order.pk
             return redirect("order_success", pk=order.pk)
     else:

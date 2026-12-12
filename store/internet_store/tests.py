@@ -1,8 +1,11 @@
+from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
+from rest_framework.test import APIClient
 
-from .models import (Attribute, AttributeValue, Brand, Category, Product,
-                     ProductVariant)
+from .models import (Attribute, AttributeValue, Brand, Category, Order, OrderItem,
+                     Product, ProductVariant)
 
 
 class CatalogApiTests(TestCase):
@@ -139,3 +142,231 @@ class CatalogApiTests(TestCase):
         with CaptureQueriesContext(connection) as after:
             self.get()
         self.assertEqual(len(before), len(after))   # немає N+1
+
+class CartOrderApiTests(TestCase):
+    """Кошик і замовлення через API. Клієнт перевіряє CSRF, як справжній браузер."""
+
+    ORDER = {"full_name": "Іван Петренко", "phone": "+380501112233", "city": "Київ",
+             "address": "Відділення №5", "email": "", "comment": ""}
+
+    @classmethod
+    def setUpTestData(cls):
+        cat = Category.objects.create(name="Blankets", slug="blankets")
+        cls.product = Product.objects.create(category=cat, name="Wool blanket", slug="wool")
+        cls.v1 = ProductVariant.objects.create(product=cls.product, size="150", price=2000)
+        cls.v2 = ProductVariant.objects.create(product=cls.product, size="200", price=3000,
+                                               old_price=3500)
+        cls.out = ProductVariant.objects.create(product=cls.product, size="250", price=4000,
+                                                availability="out")
+        cls.hidden = ProductVariant.objects.create(product=cls.product, size="300", price=5000,
+                                                   is_active=False)
+        other = Product.objects.create(category=cat, name="Off", slug="off", is_active=False)
+        cls.inactive_product_variant = ProductVariant.objects.create(
+            product=other, size="std", price=100)
+
+    def setUp(self):
+        cache.clear()      # лічильники throttle не переходять між тестами
+        self.client = APIClient(enforce_csrf_checks=True)
+        token = self.client.get(reverse("api-csrf")).json()["csrfToken"]
+        self.client.credentials(HTTP_X_CSRFTOKEN=token)
+
+    def add(self, variant, quantity=1):
+        return self.client.post(reverse("api-cart-items"),
+                                {"variant_id": variant.id, "quantity": quantity}, format="json")
+
+    def cart(self):
+        return self.client.get(reverse("api-cart")).json()
+
+    # --- CSRF -----------------------------------------------------------------
+    def test_csrf_endpoint_sets_cookie_and_returns_token(self):
+        r = APIClient().get(reverse("api-csrf"))
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.json()["csrfToken"])
+        self.assertIn("csrftoken", r.cookies)
+
+    def test_post_without_csrf_token_is_forbidden(self):
+        bare = APIClient(enforce_csrf_checks=True)
+        r = bare.post(reverse("api-cart-items"), {"variant_id": self.v1.id}, format="json")
+        self.assertEqual(r.status_code, 403)
+        self.assertEqual(bare.get(reverse("api-cart")).json()["count"], 0)
+        r = bare.post(reverse("order-list"), self.ORDER, format="json")
+        self.assertEqual(r.status_code, 403)
+
+    # --- Кошик ----------------------------------------------------------------
+    def test_empty_cart(self):
+        self.assertEqual(self.cart(), {"items": [], "count": 0, "total": "0.00"})
+
+    def test_add_item_and_shape(self):
+        r = self.add(self.v2, 2)
+        self.assertEqual(r.status_code, 201)
+        data = r.json()
+        self.assertEqual(data["count"], 2)
+        self.assertEqual(data["total"], "6000.00")
+        item = data["items"][0]
+        self.assertEqual(item["quantity"], 2)
+        self.assertEqual(item["total"], "6000.00")
+        self.assertEqual(item["variant"]["size"], "200")
+        self.assertEqual(item["variant"]["discount"], 14)
+        self.assertEqual(item["product"]["slug"], "wool")
+
+    def test_adding_same_variant_accumulates_and_caps_at_99(self):
+        self.add(self.v1, 60)
+        self.assertEqual(self.add(self.v1, 60).json()["items"][0]["quantity"], 99)
+
+    def test_cart_persists_between_requests(self):
+        self.add(self.v1)
+        self.assertEqual(self.cart()["count"], 1)
+
+    def test_add_rejects_bad_input(self):
+        url = reverse("api-cart-items")
+        post = lambda body: self.client.post(url, body, format="json").status_code
+        self.assertEqual(post({"variant_id": 999999}), 400)               # не існує
+        self.assertEqual(post({"variant_id": self.out.id}), 400)          # немає в наявності
+        self.assertEqual(post({"variant_id": self.hidden.id}), 400)       # розмір вимкнено
+        self.assertEqual(post({"variant_id": self.inactive_product_variant.id}), 400)
+        self.assertEqual(post({"variant_id": self.v1.id, "quantity": 0}), 400)
+        self.assertEqual(post({"variant_id": self.v1.id, "quantity": 100}), 400)
+        self.assertEqual(post({"variant_id": "abc"}), 400)
+        self.assertEqual(post({}), 400)
+        self.assertEqual(self.cart()["count"], 0)
+
+    def test_update_quantity(self):
+        self.add(self.v1)
+        url = reverse("api-cart-item", args=[self.v1.id])
+        r = self.client.patch(url, {"quantity": 5}, format="json")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["count"], 5)
+        self.assertEqual(r.json()["total"], "10000.00")
+        self.assertEqual(self.client.patch(url, {"quantity": 100}, format="json").status_code, 400)
+        self.assertEqual(self.client.patch(url, {"quantity": -1}, format="json").status_code, 400)
+
+    def test_update_to_zero_removes_item(self):
+        self.add(self.v1)
+        url = reverse("api-cart-item", args=[self.v1.id])
+        self.assertEqual(self.client.patch(url, {"quantity": 0}, format="json").json()["count"], 0)
+
+    def test_update_and_delete_item_not_in_cart_is_404(self):
+        url = reverse("api-cart-item", args=[self.v1.id])
+        self.assertEqual(self.client.patch(url, {"quantity": 2}, format="json").status_code, 404)
+        self.assertEqual(self.client.delete(url).status_code, 404)
+
+    def test_delete_item_and_clear_cart(self):
+        self.add(self.v1)
+        self.add(self.v2)
+        r = self.client.delete(reverse("api-cart-item", args=[self.v1.id]))
+        self.assertEqual(r.json()["count"], 1)
+        r = self.client.delete(reverse("api-cart"))
+        self.assertEqual(r.json(), {"items": [], "count": 0, "total": "0.00"})
+
+    def test_unavailable_items_disappear_from_cart(self):
+        self.add(self.v1)
+        self.add(self.v2)
+        ProductVariant.objects.filter(pk=self.v1.pk).update(availability="out")
+        data = self.cart()
+        self.assertEqual([i["variant"]["id"] for i in data["items"]], [self.v2.id])
+        self.assertEqual(data["total"], "3000.00")
+
+    # --- Замовлення -------------------------------------------------------------
+    def test_create_order_from_cart(self):
+        self.add(self.v1, 2)
+        self.add(self.v2)
+        r = self.client.post(reverse("order-list"), self.ORDER, format="json")
+        self.assertEqual(r.status_code, 201)
+        data = r.json()
+        self.assertEqual(data["total"], "7000.00")
+        self.assertEqual(data["status"], "new")
+        self.assertEqual(len(data["items"]), 2)
+        order = Order.objects.get()
+        self.assertIsNone(order.user)
+        self.assertEqual(order.full_name, "Іван Петренко")
+        sizes = {i.size: (i.price, i.quantity) for i in order.items.all()}
+        self.assertEqual(sizes["150"][1], 2)
+        self.assertEqual(sizes["200"][0], 3000)
+        self.assertEqual(self.cart()["count"], 0)                   # кошик очищено
+        self.assertEqual(self.client.session["last_order"], order.pk)
+
+    def test_order_prices_are_a_snapshot(self):
+        self.add(self.v1)
+        self.client.post(reverse("order-list"), self.ORDER, format="json")
+        ProductVariant.objects.filter(pk=self.v1.pk).update(price=9999)
+        self.assertEqual(OrderItem.objects.get().price, 2000)
+
+    def test_order_with_empty_cart_is_rejected(self):
+        r = self.client.post(reverse("order-list"), self.ORDER, format="json")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("cart", r.json())
+        self.assertEqual(Order.objects.count(), 0)
+
+    def test_order_only_with_unavailable_items_is_rejected(self):
+        self.add(self.v1)
+        ProductVariant.objects.filter(pk=self.v1.pk).update(availability="out")
+        r = self.client.post(reverse("order-list"), self.ORDER, format="json")
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(Order.objects.count(), 0)
+
+    def test_order_requires_customer_fields(self):
+        self.add(self.v1)
+        bad = dict(self.ORDER, full_name="")
+        r = self.client.post(reverse("order-list"), bad, format="json")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("full_name", r.json())
+        self.assertEqual(Order.objects.count(), 0)
+        self.assertEqual(self.cart()["count"], 1)                   # кошик не втрачено
+
+    def test_client_cannot_set_status_or_user(self):
+        self.add(self.v1)
+        evil = dict(self.ORDER, status="done", user=1, id=777)
+        r = self.client.post(reverse("order-list"), evil, format="json")
+        self.assertEqual(r.status_code, 201)
+        order = Order.objects.get()
+        self.assertEqual(order.status, "new")
+        self.assertNotEqual(order.pk, 777)
+        self.assertIsNone(order.user)
+
+    def test_authenticated_user_is_linked_and_sees_only_own_orders(self):
+        alice = User.objects.create_user("alice", password="pw")
+        bob = User.objects.create_user("bob", password="pw")
+        self.client.force_login(alice)
+        self.add(self.v1)
+        r = self.client.post(reverse("order-list"), self.ORDER, format="json")
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(Order.objects.get().user, alice)
+        mine = self.client.get(reverse("order-list")).json()
+        self.assertEqual(mine["count"], 1)
+        order_id = mine["results"][0]["id"]
+        self.assertEqual(self.client.get(reverse("order-detail", args=[order_id])).status_code, 200)
+
+        self.client.force_login(bob)
+        self.assertEqual(self.client.get(reverse("order-list")).json()["count"], 0)
+        self.assertEqual(self.client.get(reverse("order-detail", args=[order_id])).status_code, 404)
+
+    def test_anonymous_cannot_list_orders(self):
+        r = self.client.get(reverse("order-list"))
+        self.assertIn(r.status_code, (401, 403))
+
+    def test_order_creation_is_throttled(self):
+        for _ in range(20):
+            self.add(self.v1)
+            self.assertEqual(
+                self.client.post(reverse("order-list"), self.ORDER, format="json").status_code, 201)
+        self.add(self.v1)
+        self.assertEqual(
+            self.client.post(reverse("order-list"), self.ORDER, format="json").status_code, 429)
+
+
+class SiteCheckoutTests(TestCase):
+    """Оформлення замовлення на сайті тепер іде через той самий сервіс, що й API."""
+
+    def test_site_checkout_creates_order(self):
+        cat = Category.objects.create(name="C", slug="c")
+        p = Product.objects.create(category=cat, name="P", slug="p")
+        v = ProductVariant.objects.create(product=p, size="std", price=1000)
+        self.client.post(reverse("cart_add"), {"variant_id": v.id, "quantity": 2})
+        r = self.client.post(reverse("checkout"), {
+            "full_name": "Іван", "phone": "+380", "city": "Київ", "address": "НП 1",
+            "email": "", "comment": ""})
+        self.assertEqual(r.status_code, 302)
+        order = Order.objects.get()
+        self.assertEqual(order.total, 2000)
+        self.assertEqual(order.items.get().size, "std")
+        self.assertEqual(self.client.get(reverse("cart")).context["cart_count"], 0)
