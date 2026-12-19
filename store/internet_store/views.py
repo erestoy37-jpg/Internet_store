@@ -13,6 +13,7 @@ from .cart import Cart
 from .forms import OrderForm, RegisterForm
 from .models import Category, Order, Product, ProductVariant
 from .services import EmptyCartError, create_order_from_cart
+from .selectors import apply_selection, build_chips, build_facets, parse_selection
 
 SORTS = {"new": "-created_at", "price": "sort_price", "-price": "-sort_price"}
 
@@ -66,7 +67,7 @@ def index(request):
 def catalog(request, slug=None):
     products = (Product.objects.filter(is_active=True)
                 .select_related("category", "brand").prefetch_related("variants")
-                # sort_price - найменша ціна серед активних розмірів (для сортування);
+                # sort_price - найменша ціна серед активних розмірів (для сортування й фільтра ціни);
                 # товари без активних розмірів у каталозі не показуємо
                 .annotate(sort_price=Min("variants__price", filter=Q(variants__is_active=True)))
                 .filter(sort_price__isnull=False))
@@ -90,12 +91,19 @@ def catalog(request, slug=None):
         if not q and not slug:
             title = "Розпродаж"
 
+    # фільтри панелі: виробник, ціна, характеристики (+ лічильники біля значень)
+    selection = parse_selection(request.GET)
+    facets = build_facets(products, selection)
+    chips, reset_url = build_chips(request.path, request.GET, facets, selection)
+    products = apply_selection(products, selection)
+
     sort = request.GET.get("sort", "new")
     products = products.order_by(SORTS.get(sort, "-created_at"))
 
     return render(request, "catalog.html", {
         "category": category, "products": products, "title": title,
         "q": q, "sale": sale, "sort": sort,
+        "facets": facets, "selection": selection, "chips": chips, "reset_url": reset_url,
     })
 
 

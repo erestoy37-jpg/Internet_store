@@ -142,3 +142,42 @@ form.inline{display:inline}
 @media (prefers-reduced-motion:reduce){
   .hs-slide,.card,.duo-tile,.info-tile{transition:none}
 }
+
+/* ===== Каталог: панель фільтрів ===== */
+.catalog-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
+.catalog-layout .grid{grid-template-columns:repeat(3,1fr)}
+.filters{position:sticky;top:96px}
+.filters-box{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px 18px 18px}
+.filters-box>summary{list-style:none;padding:14px 0 6px;font-weight:800;font-size:17px;cursor:default}
+.filters-box>summary::-webkit-details-marker{display:none}
+.filters-box .cnt{position:static;display:inline-grid;margin-left:6px;padding:0 6px}
+.fgroup{border:0;margin:0;padding:0;min-width:0}
+/* legend робимо звичайним блоком (float), щоб лінія не проходила крізь заголовок */
+.fgroup legend{float:left;width:100%;box-sizing:border-box;margin-top:12px;padding:12px 0 8px;border-top:1px solid var(--line);font-weight:700}
+.fgroup legend+*{clear:both}
+.fgroup:first-of-type legend{margin-top:0;border-top:0;padding-top:6px}
+.fopt{display:flex;align-items:center;gap:8px;padding:5px 0;cursor:pointer}
+.fopt input{width:17px;height:17px;accent-color:var(--brand);flex:none}
+.fopt span{flex:1;min-width:0}
+.fopt em{font-style:normal;font-size:13px;color:var(--muted)}
+.fprice{display:flex;align-items:center;gap:8px}
+.fprice input{width:100%;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit}
+.factions{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.factions .buy{width:100%}
+.freset{text-align:center;color:var(--brand);font-weight:600}
+.freset:hover{text-decoration:underline}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:14px}
+.chip:hover{border-color:var(--brand)}
+.chip b{color:var(--muted);font-size:16px;line-height:1}
+.chip-reset{color:var(--brand);font-weight:600}
+@media (max-width:1100px){
+  .catalog-layout .grid{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:820px){
+  .catalog-layout{grid-template-columns:1fr}
+  .filters{position:static}
+  .filters-box>summary{cursor:pointer;position:relative;padding-right:28px}
+  .filters-box>summary::after{content:"+";position:absolute;right:0;top:50%;transform:translateY(-50%);font-size:22px;color:var(--brand)}
+  .filters-box[open]>summary::after{content:"−"}
+}

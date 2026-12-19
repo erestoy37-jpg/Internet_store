@@ -370,3 +370,219 @@ class SiteCheckoutTests(TestCase):
         self.assertEqual(order.total, 2000)
         self.assertEqual(order.items.get().size, "std")
         self.assertEqual(self.client.get(reverse("cart")).context["cart_count"], 0)
+
+
+class CatalogFiltersPageTests(TestCase):
+    """Панель фільтрів на сторінці каталогу: фільтрація, лічильники, чіпси."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.blankets = Category.objects.create(name="Blankets", slug="blankets")
+        cls.pillows = Category.objects.create(name="Pillows", slug="pillows")
+        cls.tep = Brand.objects.create(name="TEP", slug="tep")
+        cls.vital = Brand.objects.create(name="Vital", slug="vital")
+        cls.unused = Brand.objects.create(name="Unused", slug="unused")
+        season = Attribute.objects.create(name="Season", slug="season", order=1)
+        filler = Attribute.objects.create(name="Filler", slug="filler", order=2)
+        hidden = Attribute.objects.create(name="Internal", slug="internal", use_in_filter=False)
+        cls.winter = AttributeValue.objects.create(attribute=season, value="Winter")
+        cls.summer = AttributeValue.objects.create(attribute=season, value="Summer")
+        cls.wool = AttributeValue.objects.create(attribute=filler, value="Wool")
+        cls.bamboo = AttributeValue.objects.create(attribute=filler, value="Bamboo")
+        cls.secret = AttributeValue.objects.create(attribute=hidden, value="Secret")
+
+        def make(name, category, brand, price, values, old=None):
+            p = Product.objects.create(category=category, brand=brand, name=name, slug=name.lower())
+            ProductVariant.objects.create(product=p, size="std", price=price, old_price=old)
+            p.attribute_values.set(values)
+            return p
+
+        make("Wool", cls.blankets, cls.tep, 2000, [cls.winter, cls.wool, cls.secret], old=2500)
+        make("Bamboo", cls.blankets, cls.vital, 1500, [cls.summer, cls.bamboo])
+        make("Pillow", cls.pillows, cls.tep, 900, [cls.winter, cls.bamboo])
+        # без активних розмірів у каталозі й у лічильниках його немає
+        ghost = Product.objects.create(category=cls.pillows, brand=cls.vital, name="Ghost", slug="ghost")
+        ghost.attribute_values.set([cls.summer, cls.wool])
+
+    def page(self, path="/catalog/", **params):
+        return self.client.get(path, params)
+
+    def slugs(self, response):
+        return sorted(p.slug for p in response.context["products"])
+
+    def counts(self, response):
+        f = response.context["facets"]
+        return ({b["obj"].slug: b["count"] for b in f["brands"]},
+                {v["obj"].value: v["count"] for g in f["attributes"] for v in g["values"]})
+
+    def test_page_without_filters(self):
+        r = self.page()
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(self.slugs(r), ["bamboo", "pillow", "wool"])
+        self.assertEqual(r.context["chips"], [])
+        brands, values = self.counts(r)
+        self.assertEqual(brands, {"tep": 2, "vital": 1})          # Unused і Ghost не враховані
+        self.assertEqual(values, {"Winter": 2, "Summer": 1, "Wool": 1, "Bamboo": 2})
+        self.assertEqual(r.context["facets"]["price"], {"min": 900, "max": 2000})
+
+    def test_hidden_attribute_not_in_panel(self):
+        names = [g["attribute"].name for g in self.page().context["facets"]["attributes"]]
+        self.assertEqual(names, ["Season", "Filler"])
+
+    def test_filter_by_brand(self):
+        self.assertEqual(self.slugs(self.page(brand="tep")), ["pillow", "wool"])
+        self.assertEqual(self.slugs(self.client.get("/catalog/?brand=tep&brand=vital")),
+                         ["bamboo", "pillow", "wool"])
+
+    def test_filter_by_price(self):
+        self.assertEqual(self.slugs(self.page(price_min=1000, price_max=1800)), ["bamboo"])
+        self.assertEqual(self.slugs(self.page(price_max=1000)), ["pillow"])
+
+    def test_reversed_price_range_is_swapped(self):
+        self.assertEqual(self.slugs(self.page(price_min=1800, price_max=1000)), ["bamboo"])
+
+    def test_filter_by_attributes_or_within_group_and_between_groups(self):
+        either = self.client.get(f"/catalog/?f={self.winter.id}&f={self.summer.id}")
+        self.assertEqual(self.slugs(either), ["bamboo", "pillow", "wool"])
+        both = self.client.get(f"/catalog/?f={self.winter.id}&f={self.bamboo.id}")
+        self.assertEqual(self.slugs(both), ["pillow"])
+
+    def test_filters_combine_with_category_sale_search_and_sort(self):
+        self.assertEqual(self.slugs(self.page("/catalog/blankets/", brand="tep")), ["wool"])
+        self.assertEqual(self.slugs(self.page(sale=1, brand="tep")), ["wool"])
+        self.assertEqual(self.slugs(self.page(sale=1, brand="vital")), [])
+        self.assertEqual(self.slugs(self.page(q="o", brand="tep")), ["pillow", "wool"])
+        r = self.page(brand="tep", sort="price")
+        self.assertEqual([p.slug for p in r.context["products"]], ["pillow", "wool"])
+
+    def test_counts_ignore_own_group_but_respect_other_filters(self):
+        # вибрано виробника TEP: бренди рахуються без урахування бренда (vital лишається 1),
+        # а значення характеристик - лише серед товарів TEP
+        r = self.page(brand="tep")
+        brands, values = self.counts(r)
+        self.assertEqual(brands, {"tep": 2, "vital": 1})
+        self.assertEqual(values, {"Winter": 2, "Wool": 1, "Bamboo": 1})   # Summer серед TEP немає
+
+    def test_counts_within_selected_attribute_group_show_alternatives(self):
+        # вибрано Winter: інші значення Season (Summer) показуються з лічильником «якби вибрали»
+        r = self.client.get(f"/catalog/?f={self.winter.id}")
+        _, values = self.counts(r)
+        self.assertEqual(values["Winter"], 2)
+        self.assertEqual(values["Summer"], 1)
+        # а Filler рахується лише серед зимових товарів
+        self.assertEqual((values["Wool"], values["Bamboo"]), (1, 1))
+
+    def test_selected_option_with_zero_results_stays_visible_and_checked(self):
+        r = self.client.get(f"/catalog/?f={self.summer.id}&f={self.wool.id}")
+        self.assertEqual(self.slugs(r), [])
+        checked = [v["obj"].value for g in r.context["facets"]["attributes"]
+                   for v in g["values"] if v["checked"]]
+        self.assertEqual(sorted(checked), ["Summer", "Wool"])
+        self.assertContains(r, "Нічого не знайдено")
+
+    def test_chips_and_reset_url(self):
+        r = self.client.get(f"/catalog/blankets/?brand=tep&f={self.winter.id}&price_min=100&q=o&sort=price")
+        labels = [label for label, _ in r.context["chips"]]
+        self.assertEqual(labels, ["TEP", "Season: Winter", "Ціна від 100 ₴"])
+        urls = dict(r.context["chips"])
+        self.assertNotIn("brand=tep", urls["TEP"])
+        self.assertIn(f"f={self.winter.id}", urls["TEP"])            # інші фільтри збережено
+        self.assertIn("q=o", urls["TEP"])
+        self.assertNotIn("price_min", urls["Ціна від 100 ₴"])
+        reset = r.context["reset_url"]
+        self.assertTrue(reset.startswith("/catalog/blankets/?"))
+        self.assertIn("q=o", reset)
+        self.assertIn("sort=price", reset)
+        for key in ("brand=", "f=", "price_min="):
+            self.assertNotIn(key, reset)
+
+    def test_garbage_parameters_are_ignored(self):
+        for query in ("f=abc", "f=99999", "f=", "brand=", "brand=nonexistent", "price_min=abc",
+                      "price_max=NaN", "price_min=Infinity", "price_max=-5", "price_min=1e400",
+                      "price_max=999999999999999999999999", "f=99999999999999999999"):
+            r = self.client.get("/catalog/?" + query)
+            self.assertEqual(r.status_code, 200, query)
+        # неіснуючий виробник дає порожню видачу, а не помилку
+        self.assertEqual(self.slugs(self.page(brand="nonexistent")), [])
+        # сміття в цінах і значеннях просто ігнорується
+        self.assertEqual(self.slugs(self.page(price_min="abc", f="abc")), ["bamboo", "pillow", "wool"])
+
+    def test_form_renders_checked_state_and_hides_empty_options(self):
+        r = self.page(brand="tep")
+        self.assertContains(r, 'name="brand" value="tep" checked')
+        self.assertNotContains(r, 'value="unused"')          # виробник без товарів не показується
+        self.assertNotContains(r, f'value="{self.secret.id}"')   # характеристика поза фільтрами
+        # вибране значення без результатів лишається в панелі й відмічене (щоб його можна було зняти)
+        r = self.client.get(f"/catalog/?f={self.winter.id}&brand=vital")
+        self.assertContains(r, f'name="f" value="{self.winter.id}" checked')
+
+
+class SelectorsUnitTests(TestCase):
+    def test_parse_price(self):
+        from decimal import Decimal
+        from .selectors import parse_price
+        self.assertEqual(parse_price("1500"), Decimal("1500"))
+        self.assertEqual(parse_price(" 12,5 "), Decimal("12.5"))
+        for bad in (None, "", "abc", "-1", "NaN", "Infinity", "1e400", "100000000"):
+            self.assertIsNone(parse_price(bad), bad)
+
+    def test_parse_ints(self):
+        from .selectors import parse_ints
+        self.assertEqual(parse_ints(["1", "2", "x", "", "0", "-3", str(2 ** 40)]), {1, 2})
+
+
+class NoNestedFormsTests(TestCase):
+    """Вкладені <form> у HTML не працюють: сторінки з картками товарів не повинні їх мати."""
+
+    def max_form_depth(self, html):
+        from html.parser import HTMLParser
+
+        class Parser(HTMLParser):
+            depth = 0
+            max_depth = 0
+
+            def handle_starttag(self, tag, attrs):
+                if tag == "form":
+                    self.depth += 1
+                    self.max_depth = max(self.max_depth, self.depth)
+
+            def handle_endtag(self, tag):
+                if tag == "form":
+                    self.depth -= 1
+
+        p = Parser()
+        p.feed(html)
+        return p.max_depth
+
+    def test_catalog_and_home_have_no_nested_forms(self):
+        cat = Category.objects.create(name="C", slug="c")
+        p = Product.objects.create(category=cat, name="P", slug="p", is_hit=True)
+        ProductVariant.objects.create(product=p, size="std", price=100)
+        for url in ("/catalog/", "/catalog/?brand=x&f=1&price_min=5", "/"):
+            html = self.client.get(url).content.decode()
+            self.assertIn("<form", html)
+            self.assertEqual(self.max_form_depth(html), 1, url)
+
+    def test_catalog_filter_inputs_are_bound_to_the_form(self):
+        cat = Category.objects.create(name="C", slug="c")
+        brand = Brand.objects.create(name="B", slug="b")
+        p = Product.objects.create(category=cat, brand=brand, name="P", slug="p")
+        ProductVariant.objects.create(product=p, size="std", price=100)
+        html = self.client.get("/catalog/").content.decode()
+        self.assertIn('form="catalog-form" type="checkbox" name="brand"', html)
+        self.assertIn('<select form="catalog-form" name="sort"', html)
+
+
+class NoRawTemplateSyntaxTests(TestCase):
+    """У HTML не повинно лишатись сирих {# ... #}, {% ... %} чи {{ ... }} (напр. багаторядкових коментарів)."""
+
+    def test_pages_have_no_raw_template_syntax(self):
+        cat = Category.objects.create(name="C", slug="c")
+        brand = Brand.objects.create(name="B", slug="b")
+        p = Product.objects.create(category=cat, brand=brand, name="P", slug="p", is_hit=True)
+        ProductVariant.objects.create(product=p, size="std", price=100)
+        for url in ("/", "/catalog/", "/catalog/c/", "/catalog/?brand=b&price_min=1", "/product/p/",
+                    "/cart/", "/info/delivery/", "/login/", "/register/"):
+            html = self.client.get(url).content.decode()
+            for marker in ("{#", "#}", "{%", "%}", "{{", "}}"):
+                self.assertNotIn(marker, html, f"{marker!r} у {url}")

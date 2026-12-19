@@ -6,21 +6,114 @@
 </nav>
 <h1 class="title">{{ title }}</h1>
 
-<form class="toolbar" method="get">
+{% comment %}
+  Форма порожня: поля фільтрів прив'язані до неї атрибутом form="catalog-form".
+  Картки товарів мають власні форми «В кошик», а вкладені форми в HTML не працюють.
+{% endcomment %}
+<form id="catalog-form" method="get">
   {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
   {% if sale %}<input type="hidden" name="sale" value="1">{% endif %}
-  <label>Сортувати:
-    <select name="sort" onchange="this.form.submit()">
-      <option value="new" {% if sort == 'new' %}selected{% endif %}>Новинки</option>
-      <option value="price" {% if sort == 'price' %}selected{% endif %}>Від дешевих до дорогих</option>
-      <option value="-price" {% if sort == '-price' %}selected{% endif %}>Від дорогих до дешевих</option>
-    </select>
-  </label>
-  <span>Знайдено: {{ products|length }}</span>
 </form>
 
-<section class="grid">
-  {% for p in products %}{% include "_card.html" %}
-  {% empty %}<p class="empty" style="grid-column:1/-1">Нічого не знайдено. Спробуйте змінити запит.</p>{% endfor %}
-</section>
+<div class="catalog-layout">
+
+  <aside class="filters">
+    <details class="filters-box" id="filters-box">
+      <summary>Фільтри{% if chips %} <span class="cnt">{{ chips|length }}</span>{% endif %}</summary>
+
+      {% if facets.brands %}
+      <fieldset class="fgroup">
+        <legend>Виробник</legend>
+        {% for b in facets.brands %}
+          <label class="fopt">
+            <input form="catalog-form" type="checkbox" name="brand" value="{{ b.obj.slug }}"{% if b.checked %} checked{% endif %}>
+            <span>{{ b.obj.name }}</span><em>{{ b.count }}</em>
+          </label>
+        {% endfor %}
+      </fieldset>
+      {% endif %}
+
+      {% if facets.price.min is not None %}
+      <fieldset class="fgroup">
+        <legend>Ціна, ₴</legend>
+        <div class="fprice">
+          <input form="catalog-form" type="number" name="price_min" min="0" step="1" inputmode="numeric" aria-label="Ціна від"
+                 placeholder="{{ facets.price.min|floatformat:0 }}" value="{% if selection.price_min is not None %}{{ selection.price_min|floatformat:0 }}{% endif %}">
+          <span>—</span>
+          <input form="catalog-form" type="number" name="price_max" min="0" step="1" inputmode="numeric" aria-label="Ціна до"
+                 placeholder="{{ facets.price.max|floatformat:0 }}" value="{% if selection.price_max is not None %}{{ selection.price_max|floatformat:0 }}{% endif %}">
+        </div>
+      </fieldset>
+      {% endif %}
+
+      {% for group in facets.attributes %}
+      <fieldset class="fgroup">
+        <legend>{{ group.attribute.name }}</legend>
+        {% for v in group.values %}
+          <label class="fopt">
+            <input form="catalog-form" type="checkbox" name="f" value="{{ v.obj.id }}"{% if v.checked %} checked{% endif %}>
+            <span>{{ v.obj.value }}</span><em>{{ v.count }}</em>
+          </label>
+        {% endfor %}
+      </fieldset>
+      {% endfor %}
+
+      <div class="factions">
+        <button class="buy" type="submit" form="catalog-form">Застосувати</button>
+        {% if chips %}<a class="freset" href="{{ reset_url }}">Скинути фільтри</a>{% endif %}
+      </div>
+    </details>
+  </aside>
+
+  <div class="results">
+    <div class="toolbar">
+      <label>Сортувати:
+        <select form="catalog-form" name="sort" onchange="this.form.requestSubmit()">
+          <option value="new" {% if sort == 'new' %}selected{% endif %}>Новинки</option>
+          <option value="price" {% if sort == 'price' %}selected{% endif %}>Від дешевих до дорогих</option>
+          <option value="-price" {% if sort == '-price' %}selected{% endif %}>Від дорогих до дешевих</option>
+        </select>
+      </label>
+      <span>Знайдено: {{ products|length }}</span>
+    </div>
+
+    {% if chips %}
+    <div class="chips" aria-label="Вибрані фільтри">
+      {% for label, url in chips %}<a class="chip" href="{{ url }}" title="Прибрати фільтр">{{ label }} <b aria-hidden="true">×</b></a>{% endfor %}
+      <a class="chip chip-reset" href="{{ reset_url }}">Скинути все</a>
+    </div>
+    {% endif %}
+
+    <section class="grid">
+      {% for p in products %}{% include "_card.html" %}
+      {% empty %}<p class="empty" style="grid-column:1/-1">Нічого не знайдено. Спробуйте змінити запит{% if chips %} або <a href="{{ reset_url }}"><b>скинути фільтри</b></a>{% endif %}.</p>{% endfor %}
+    </section>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var form = document.getElementById('catalog-form');
+    var box = document.getElementById('filters-box');
+    if (!form || !box) return;
+
+    // на комп'ютері панель фільтрів завжди розгорнута, на телефоні згорнута
+    var wide = window.matchMedia('(min-width: 821px)');
+    function sync() { if (wide.matches) box.open = true; }
+    sync();
+    wide.addEventListener('change', sync);
+
+    // зміна фільтра одразу оновлює сторінку (кнопка «Застосувати» лишається для клавіатури)
+    box.addEventListener('change', function (e) {
+      if (e.target.matches('input[type=checkbox]') || e.target.closest('.fprice')) form.requestSubmit();
+    });
+
+    // порожні поля ціни не потрапляють в адресу: /catalog/?brand=tep замість ...&price_min=&price_max=
+    form.addEventListener('submit', function () {
+      document.querySelectorAll('input[form="catalog-form"][type=number]').forEach(function (input) {
+        if (input.value === '') input.disabled = true;
+      });
+    });
+  })();
+</script>
 {% endblock %}

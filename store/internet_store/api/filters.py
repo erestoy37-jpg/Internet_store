@@ -1,7 +1,8 @@
 import django_filters
 from django.db.models import Exists, F, OuterRef
 
-from ..models import AttributeValue, Product, ProductVariant
+from ..models import Product, ProductVariant
+from ..selectors import filter_by_value_ids, group_value_ids
 
 
 class ProductFilter(django_filters.FilterSet):
@@ -35,13 +36,7 @@ class ProductFilter(django_filters.FilterSet):
             ids = {int(v) for v in value}
         except (TypeError, ValueError):
             return queryset.none()
-        groups = {}
-        for av in AttributeValue.objects.filter(id__in=ids):
-            groups.setdefault(av.attribute_id, set()).add(av.id)
+        groups = group_value_ids(ids)
         if not groups:          # жодного існуючого значення
             return queryset.none()
-        for value_ids in groups.values():
-            queryset = queryset.filter(
-                Exists(Product.attribute_values.through.objects.filter(
-                    product_id=OuterRef("pk"), attributevalue_id__in=value_ids)))
-        return queryset
+        return filter_by_value_ids(queryset, groups.values())
